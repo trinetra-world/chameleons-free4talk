@@ -416,12 +416,14 @@
           }, 900);
         }
       } else {
-        // Classic: simultaneous clues at staggered natural times
+        // Classic: simultaneous clues at relaxed natural times so user can type peacefully
         bots.forEach((id, i) => {
           setTimeout(() => {
-            const word = BOT_CLUES[Math.floor(Math.random() * BOT_CLUES.length)];
-            engine.handleIncoming(id, { type: EngineMod.MSG.ACTION_CLUE, text: word });
-          }, 900 + i * 1100);
+            if (engine && engine.getSnapshot().state && engine.getSnapshot().state.phase === 'CLUE_TURNS') {
+              const word = BOT_CLUES[Math.floor(Math.random() * BOT_CLUES.length)];
+              engine.handleIncoming(id, { type: EngineMod.MSG.ACTION_CLUE, text: word });
+            }
+          }, 1800 + i * 1600);
         });
       }
     } else if (state.phase === 'DISCUSSION') {
@@ -1441,33 +1443,61 @@
 
       let actionBody = null;
       if (isMyTurn) {
+        const clueInput = el('input', {
+          class: 'turn-clue-input',
+          type: 'text',
+          maxlength: '28',
+          autocomplete: 'off',
+          placeholder: isChameleonClassic ? 'Blend in with a convincing clue...' : 'Type one word or short clue...',
+          value: draftClue,
+          onInput: (e) => {
+            draftClue = e.target.value;
+          },
+          onKeydown: (e) => {
+            if (e.key === 'Enter' && !e.isComposing) {
+              e.preventDefault();
+              submitClueNow();
+            }
+          },
+        });
+
+        const submitClueNow = () => {
+          const val = (clueInput.value || draftClue || '').trim();
+          if (!val) {
+            clueInput.focus();
+            return;
+          }
+          draftClue = '';
+          clueInput.value = '';
+          AudioFX.unlock();
+          engine.submitClue(val);
+        };
+
         actionBody = el(
           'form',
           {
             class: 'turn-clue-form',
             onSubmit: (e) => {
               e.preventDefault();
-              const val = draftClue.trim();
-              if (!val) return;
-              AudioFX.unlock();
-              engine.submitClue(val);
-              draftClue = '';
+              submitClueNow();
             },
           },
           [
-            el('input', {
-              class: 'turn-clue-input',
-              type: 'text',
-              maxlength: '28',
-              placeholder: isChameleonClassic ? 'Blend in with a convincing clue...' : 'Type one word or short clue...',
-              value: draftClue,
-              onInput: (e) => {
-                draftClue = e.target.value;
-              },
-            }),
+            clueInput,
             el(
               'button',
-              { class: 'btn btn-primary', type: 'submit', style: 'padding: 12px 20px; font-size: 13.5px;' },
+              {
+                class: 'btn btn-primary',
+                type: 'submit',
+                style: 'padding: 12px 20px; font-size: 13.5px;',
+                onMousedown: (e) => {
+                  // Submit immediately before any incoming re-render can destroy the button mid-click
+                  if ((clueInput.value || draftClue || '').trim()) {
+                    e.preventDefault();
+                    submitClueNow();
+                  }
+                },
+              },
               [
                 svgIcon('send', { class: 'g-icon sm', palette: state.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
                 'Submit Clue',
@@ -1476,6 +1506,7 @@
           ]
         );
       } else if (already) {
+        draftClue = '';
         actionBody = el('div', { class: 'turn-locked-bar' }, [
           el('span', { class: 'card-title-left' }, [
             svgIcon('check', { class: 'g-icon sm', palette: 'emerald' }),
@@ -2381,6 +2412,9 @@
     if (state.phase === 'LOBBY') {
       girgitChatOpen = false;
       girgitChatSeenCount = 0;
+      draftClue = '';
+    } else if (state.phase !== 'CLUE_TURNS') {
+      draftClue = '';
     }
 
     const stageContent =
@@ -2409,7 +2443,7 @@
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
     if (wasInput) {
-      const inputs = appRoot.querySelectorAll('input.text-input');
+      const inputs = appRoot.querySelectorAll('input.text-input, input.turn-clue-input');
       for (let i = 0; i < inputs.length; i++) {
         if (inputs[i].placeholder === wasInput) {
           inputs[i].focus();
