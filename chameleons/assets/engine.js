@@ -840,7 +840,10 @@
           state.lastEliminatedId = winnerId;
           state.lastEliminatedWasImpostor = true;
           state.revealedImpostorIds = [secrets.chameleonId];
-          scheduleDeadline(30, () => finishClassicRound(winnerId, false, false));
+          scheduleDeadline(30, () => {
+            state.chameleonGuess = '(timed out)';
+            finishClassicRound(winnerId, false, false);
+          });
           broadcastState();
           if (transport.onScheduleBots) transport.onScheduleBots(state, secrets);
         } else {
@@ -890,13 +893,11 @@
           state.outcome = 'chameleon_caught_but_guessed';
           state.winner = 'impostors';
         } else {
+          // Every Agent wins the round and scores +50 points
           state.players.forEach((p) => {
             if (p.id === secrets.chameleonId) return;
-            const v = state.votes.find((item) => item.voterId === p.id);
-            if (v && v.targetId === secrets.chameleonId) {
-              p.score += 50;
-              deltas[p.id] = 50;
-            }
+            p.score += 50;
+            deltas[p.id] = 50;
           });
           state.outcome = 'chameleon_caught';
           state.winner = 'agents';
@@ -1012,7 +1013,9 @@
 
       if (state.mode === 'classic' && state.phase === 'CHAMELEON_GUESS') {
         if (fromId !== secrets.chameleonId) return;
-        const correct = guess.toLowerCase() === (secrets.secretWord || '').toLowerCase();
+        const normalizedGuess = guess.replace(/\s+/g, ' ').toLowerCase();
+        const normalizedSecret = (secrets.secretWord || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const correct = Boolean(normalizedSecret) && normalizedGuess === normalizedSecret;
         state.chameleonGuess = guess;
         finishClassicRound(secrets.chameleonId, correct, false);
         return;

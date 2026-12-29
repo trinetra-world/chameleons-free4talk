@@ -46,6 +46,7 @@
   let previewMode = false;
   let previewParticipants = [];
   let draftClue = '';
+  let draftGuess = '';
   let draftGirgitChat = '';
   let draftSettings = {};
 
@@ -1350,6 +1351,7 @@
     if (
       state.phase !== 'GAME_OVER' &&
       state.phase !== 'REVEAL' &&
+      state.phase !== 'CHAMELEON_GUESS' &&
       !(state.mode === 'girgit' && (state.phase === 'ROLE_REVEAL' || state.phase === 'ELIMINATION'))
     ) {
       const useCompactRole = ['CLUE_TURNS', 'DISCUSSION', 'VOTING'].includes(state.phase);
@@ -1942,22 +1944,197 @@
     }
 
     if (state.phase === 'CHAMELEON_GUESS') {
-      const iAmChameleon = snapshot.myReveal && snapshot.myReveal.isImpostor;
-      nodes.push(
-        el('div', { class: 'reveal-box impostor-win' }, [
-          el('div', { class: 'row-wrap' }, [
-            svgIcon('target', { class: 'g-icon lg', palette: 'amber' }),
-            el('div', { class: 'section-heading', text: 'Chameleon Caught!' }),
-          ]),
-          el('p', {
-            class: 'subtext',
-            text: iAmChameleon
-              ? 'Final chance to steal the round — tap the secret word on the 3x3 arena below!'
-              : 'The Chameleon has 30 seconds to guess the secret word and escape.',
+      const iAmChameleon = Boolean(snapshot.myReveal && snapshot.myReveal.isImpostor);
+      const chamId =
+        Array.isArray(state.revealedImpostorIds) && state.revealedImpostorIds.length > 0
+          ? state.revealedImpostorIds[0]
+          : state.lastEliminatedId;
+      const timeLeft = getTimeLeft();
+      const urgent = timeLeft > 0 && timeLeft <= 10;
+
+      const timerBlock = el('div', { class: 'guess-timer-wrap' }, [
+        el('div', { class: 'guess-timer-head' }, [
+          el('span', {
+            class: 'guess-timer-label',
+            text: iAmChameleon ? 'Final chance countdown' : 'Chameleon guessing countdown',
           }),
+          el(
+            'span',
+            {
+              class: 'turn-timer-badge' + (urgent ? ' urgent' : ''),
+              'data-timer-pill': '1',
+            },
+            [
+              svgIcon('clock', { class: 'g-icon xs', palette: urgent ? 'crimson' : 'amber' }),
+              el('span', { 'data-timer-text': '1', text: formatTimer(timeLeft) }),
+            ]
+          ),
+        ]),
+        el('div', { class: 'turn-progress-track' }, [
+          el('div', {
+            class: 'turn-progress-fill' + (urgent ? ' urgent' : timeLeft <= 20 ? ' warn' : ''),
+            'data-timer-bar': '1',
+            'data-total-sec': '30',
+            style: 'width:' + Math.max(0, Math.min(100, (timeLeft / 30) * 100)).toFixed(1) + '%',
+          }),
+        ]),
+      ]);
+
+      let guessBody = null;
+      if (iAmChameleon) {
+        const guessInput = el('input', {
+          class: 'turn-clue-input guess-input',
+          type: 'text',
+          maxlength: '40',
+          autocomplete: 'off',
+          placeholder: 'Type the secret word to win...',
+          value: draftGuess,
+          onInput: (e) => {
+            draftGuess = e.target.value;
+          },
+          onKeydown: (e) => {
+            if (e.key === 'Enter' && !e.isComposing) {
+              e.preventDefault();
+              submitGuessNow();
+            }
+          },
+        });
+
+        const submitGuessNow = (overrideWord) => {
+          const val = String(
+            overrideWord !== undefined ? overrideWord : guessInput.value || draftGuess || ''
+          ).trim();
+          if (!val) {
+            guessInput.focus();
+            return;
+          }
+          draftGuess = '';
+          guessInput.value = '';
+          AudioFX.unlock();
+          engine.submitGuess(val);
+        };
+
+        const quickPicks =
+          Array.isArray(state.boardWords) && state.boardWords.length > 0
+            ? el('div', { class: 'guess-picks-wrap' }, [
+                el('div', { class: 'guess-picks-label', text: 'Or tap a word from the 3x3 board' }),
+                el(
+                  'div',
+                  { class: 'guess-picks-grid' },
+                  state.boardWords.map((w) =>
+                    el(
+                      'button',
+                      {
+                        type: 'button',
+                        class: 'guess-pick-btn',
+                        onClick: () => submitGuessNow(w),
+                      },
+                      [w]
+                    )
+                  )
+                ),
+              ])
+            : null;
+
+        guessBody = el('div', { class: 'guess-action-wrap' }, [
+          el(
+            'form',
+            {
+              class: 'turn-clue-form guess-form',
+              onSubmit: (e) => {
+                e.preventDefault();
+                submitGuessNow();
+              },
+            },
+            [
+              guessInput,
+              el(
+                'button',
+                {
+                  class: 'btn btn-danger guess-submit-btn',
+                  type: 'submit',
+                  onMousedown: (e) => {
+                    if ((guessInput.value || draftGuess || '').trim()) {
+                      e.preventDefault();
+                      submitGuessNow();
+                    }
+                  },
+                },
+                [
+                  svgIcon('target', {
+                    class: 'g-icon sm',
+                    palette: [['0%', '#ffffff'], ['100%', '#fecdd3']],
+                  }),
+                  'Submit Guess',
+                ]
+              ),
+            ]
+          ),
+          quickPicks,
+        ]);
+      } else {
+        guessBody = el('div', { class: 'guess-wait-block' }, [
+          chamId
+            ? el('div', { class: 'elim-cham-spotlight' }, [
+                el('span', { class: 'elim-cham-label' }, [
+                  svgIcon('chameleon', { class: 'g-icon sm', palette: 'crimson' }),
+                  'Caught Chameleon',
+                ]),
+                el('span', { class: 'elim-cham-chip' }, [
+                  renderProfileChip(chamId, { size: 'sm' }),
+                ]),
+              ])
+            : null,
+          el('p', {
+            class: 'subtext study-sub',
+            text: 'If they guess the secret word, the Chameleon wins (+100 pts). If they miss or time runs out, every Agent wins (+50 pts)!',
+          }),
+        ]);
+      }
+
+      const guessCard = el('div', { class: 'card study-card-girgit guess-card-classic' }, [
+        el('div', { class: 'elim-emblem guess-emblem' }, [
+          svgIcon('target', { class: 'g-icon lg', palette: 'amber' }),
+        ]),
+        el('div', { class: 'study-card-head' }, [
+          el('div', {
+            class: 'section-heading study-heading',
+            text: iAmChameleon ? 'You Were Caught — Guess the Secret Word!' : 'Chameleon Caught!',
+          }),
+          el('p', {
+            class: 'subtext study-sub',
+            text: iAmChameleon
+              ? 'Write the exact secret word below (or tap it from the board) to steal the round and win +100 pts.'
+              : 'The Chameleon has one final chance to guess the secret word.',
+          }),
+        ]),
+        timerBlock,
+        guessBody,
+        el('div', { class: 'study-meta-strip' }, [
+          el('span', { class: 'badge warn', text: 'Final Word Guess' }),
+          state.category ? el('span', { class: 'badge info', text: state.category }) : null,
+          el('span', { class: 'badge', text: 'Round ' + state.round + ' of ' + state.totalRounds }),
+        ]),
+      ]);
+
+      const cluesCard = el('div', { class: 'card' }, [
+        el('div', { class: 'card-title' }, [
+          el('span', { class: 'card-title-left' }, [
+            svgIcon('chat', { class: 'g-icon sm', palette: 'blue' }),
+            'Round Clues Recap',
+          ]),
+          el('span', { class: 'badge', text: state.clues.length + ' clues' }),
+        ]),
+        renderClueList(state),
+      ]);
+
+      nodes.push(
+        el('div', { class: 'girgit-reveal-shell guess-shell' }, [
+          renderRoleBanner(state, true),
+          guessCard,
+          cluesCard,
         ])
       );
-      nodes.push(renderWordBoard(state, Boolean(iAmChameleon)));
       return nodes;
     }
 
@@ -2118,7 +2295,7 @@
           el('div', { class: 'study-meta-strip' }, [
             el('span', {
               class: 'badge ' + (impostorWon ? 'danger' : 'accent'),
-              text: impostorWon ? 'Chameleon Escaped' : 'Agents Won Round',
+              text: impostorWon ? '+100 pts to Chameleon' : '+50 pts to all Agents',
             }),
             el('span', { class: 'badge', text: 'All players continue' }),
             el('span', { class: 'badge', text: 'Round ' + state.round + ' of ' + state.totalRounds }),
@@ -2736,8 +2913,10 @@
       girgitChatOpen = false;
       girgitChatSeenCount = 0;
       draftClue = '';
-    } else if (state.phase !== 'CLUE_TURNS') {
-      draftClue = '';
+      draftGuess = '';
+    } else {
+      if (state.phase !== 'CLUE_TURNS') draftClue = '';
+      if (state.phase !== 'CHAMELEON_GUESS') draftGuess = '';
     }
 
     const stageContent =
@@ -2766,7 +2945,7 @@
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
     if (wasInput) {
-      const inputs = appRoot.querySelectorAll('input.text-input, input.turn-clue-input');
+      const inputs = appRoot.querySelectorAll('input.text-input, input.turn-clue-input, input.guess-input');
       for (let i = 0; i < inputs.length; i++) {
         if (inputs[i].placeholder === wasInput) {
           inputs[i].focus();
