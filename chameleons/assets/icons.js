@@ -211,32 +211,209 @@
       }
 
       case 'girgitArt': {
-        // Sleek geometric Modern Girgit illustration (Graphite + Cool Indigo #6366F1)
-        const g1 = uid('mg1');
-        const g2 = uid('mg2');
+        // Sleek sculpted Modern Girgit — futuristic armored chameleon (Graphite + Cool Indigo + Rose lens)
+        const bodyId = uid('mgb');
+        const headId = uid('mgh');
+        const tailId = uid('mgt');
+        const wingId = uid('mgw');
+        const crestId = uid('mgc');
+        const eyeId = uid('mge');
+        const rimId = uid('mgr');
+        const shdId = uid('mgs');
         return makeSvg(
           '0 0 220 140',
           className,
           [
-            linGrad(g1, [['0%', '#6366f1'], ['100%', '#4338ca']]),
-            linGrad(g2, [['0%', '#a5b4fc'], ['100%', '#6366f1']]),
+            radGrad(bodyId, [['0%', '#818cf8'], ['46%', '#4f46e5'], ['100%', '#1e1b4b']], '54%', '28%', '72%'),
+            radGrad(headId, [['0%', '#a5b4fc'], ['52%', '#6366f1'], ['100%', '#312e81']], '44%', '26%', '68%'),
+            linGrad(tailId, [['0%', '#312e81'], ['50%', '#6366f1'], ['100%', '#818cf8']]),
+            linGrad(wingId, [['0%', '#a5b4fc', '0.32'], ['100%', '#312e81', '0.04']]),
+            linGrad(crestId, [['0%', '#c7d2fe'], ['55%', '#6366f1'], ['100%', '#312e81']]),
+            radGrad(eyeId, [['0%', '#ffe4e6'], ['38%', '#fb7185'], ['100%', '#be123c']], '42%', '38%', '64%'),
+            linGrad(rimId, [['0%', '#e0e7ff', '0.88'], ['60%', '#818cf8', '0.45'], ['100%', '#6366f1', '0']]),
+            radGrad(shdId, [['0%', '#4338ca', '0.42'], ['65%', '#1e1b4b', '0.18'], ['100%', '#090b12', '0']], '50%', '50%', '50%'),
           ],
           [
-            el('ellipse', { cx: '112', cy: '125', rx: '70', ry: '8', fill: '#6366f1', opacity: '0.2' }),
-            el('polygon', { points: '56,82 88,48 144,46 168,72 146,104 82,106', fill: 'url(#' + g1 + ')', opacity: '0.94' }),
-            el('polyline', {
-              points: '58,82 40,74 30,90 18,86 14,104 28,112 40,98 54,102',
-              stroke: 'url(#' + g2 + ')',
-              'stroke-width': '5',
+            // Soft indigo ambient ground shadow
+            el('ellipse', { cx: '112', cy: '126', rx: '78', ry: '9.5', fill: 'url(#' + shdId + ')' }),
+
+            // Far legs (depth layer behind body)
+            el('path', {
+              d: 'M98 102L92 117L99 122',
+              stroke: '#1e1b4b',
+              'stroke-width': '7',
               'stroke-linecap': 'round',
               'stroke-linejoin': 'round',
             }),
-            el('polygon', { points: '150,48 182,42 204,68 182,88 152,80', fill: 'url(#' + g2 + ')' }),
-            el('polygon', { points: '88,48 116,32 144,46', fill: '#818cf8', opacity: '0.88' }),
-            el('circle', { cx: '176', cy: '63', r: '10', fill: '#090b12' }),
-            el('circle', { cx: '176', cy: '63', r: '5.5', fill: '#fb7185' }),
-            el('circle', { cx: '176', cy: '63', r: '2.2', fill: '#090b12' }),
-            el('path', { d: 'M86 106L78 124M132 105L124 124', stroke: '#818cf8', 'stroke-width': '5', 'stroke-linecap': 'round' }),
+            el('path', {
+              d: 'M140 100L148 117L155 121',
+              stroke: '#1e1b4b',
+              'stroke-width': '7',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+            }),
+
+            // Sculpted sleek coiled spiral tail
+            el('path', {
+              d: 'M63 82C42 82 26 92 26 105C26 116 35 122 45 120C54 118 57 109 53 102C50 97 44 97 41 100C39 103 40 107 43 107',
+              stroke: 'url(#' + tailId + ')',
+              'stroke-width': '11.5',
+              'stroke-linecap': 'round',
+            }),
+            // Tail inner spine highlight
+            el('path', {
+              d: 'M59 78C40 78 25 87 24 99',
+              stroke: '#c7d2fe',
+              'stroke-width': '2',
+              'stroke-linecap': 'round',
+              opacity: '0.52',
+            }),
+
+            // Sleek main chameleon torso (aerodynamic arch)
+            el('path', {
+              d: 'M57 82C62 56 91 40 123 41C144 42 158 51 164 64L160 95C148 106 126 110 99 109C75 108 61 98 57 82Z',
+              fill: 'url(#' + bodyId + ')',
+            }),
+
+            // Modern lower flank stealth bevel
+            el('path', {
+              d: 'M66 88C84 99 116 102 154 91L152 80C122 86 92 84 68 78Z',
+              fill: 'url(#' + wingId + ')',
+            }),
+
+            // Sleek dorsal crest fins (modern tactical ridge)
+            el('path', {
+              d: 'M82 47L94 37L102 42L116 33L126 40L140 36L150 47',
+              fill: 'url(#' + crestId + ')',
+              opacity: '0.92',
+            }),
+
+            // Crisp angled armor plates / subtle chevron vents on flank
+            el('path', {
+              d: 'M84 60L76 80L83 82L91 61Z',
+              fill: '#0f172a',
+              opacity: '0.32',
+            }),
+            el('path', {
+              d: 'M105 56L96 81L103 83L113 57Z',
+              fill: '#0f172a',
+              opacity: '0.32',
+            }),
+            el('path', {
+              d: 'M126 57L117 82L124 84L134 59Z',
+              fill: '#0f172a',
+              opacity: '0.28',
+            }),
+            // Subtle glowing cyber seam lines on armor plates
+            el('path', {
+              d: 'M90 61L82 81M112 57L103 82M133 59L124 83',
+              stroke: '#a5b4fc',
+              'stroke-width': '1.2',
+              'stroke-linecap': 'round',
+              opacity: '0.45',
+            }),
+
+            // Top body rim highlight
+            el('path', {
+              d: 'M64 68C76 50 101 41 129 43C141 44 150 48 157 54',
+              stroke: 'url(#' + rimId + ')',
+              'stroke-width': '2.4',
+              'stroke-linecap': 'round',
+            }),
+
+            // Near legs (clean modern stance)
+            el('path', {
+              d: 'M84 99L78 119L86 123',
+              stroke: 'url(#' + tailId + ')',
+              'stroke-width': '8.2',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+            }),
+            el('path', {
+              d: 'M126 101L133 119L141 123',
+              stroke: 'url(#' + headId + ')',
+              'stroke-width': '8.2',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+            }),
+
+            // Tall iconic modern casque (helmet crest)
+            el('path', {
+              d: 'M144 51C148 31 163 23 176 28L182 47L153 56Z',
+              fill: 'url(#' + crestId + ')',
+            }),
+            // Casque sharp highlight edge
+            el('path', {
+              d: 'M149 48C153 33 163 27 173 29',
+              stroke: '#e0e7ff',
+              'stroke-width': '1.8',
+              'stroke-linecap': 'round',
+              opacity: '0.78',
+            }),
+
+            // Sleek sculpted angular head & tapered snout
+            el('path', {
+              d: 'M145 55C153 42 174 40 192 50L207 64C209 66 208 71 204 73L182 86C166 91 149 85 144 72Z',
+              fill: 'url(#' + headId + ')',
+            }),
+            // Lower jaw shadow plane
+            el('path', {
+              d: 'M148 76C159 86 175 88 190 80L204 72L179 75C165 76 155 74 148 76Z',
+              fill: '#1e1b4b',
+              opacity: '0.6',
+            }),
+            // Crisp jaw/mouth seam
+            el('path', {
+              d: 'M160 76C174 79 190 76 204 69',
+              stroke: '#c7d2fe',
+              'stroke-width': '1.3',
+              'stroke-linecap': 'round',
+              opacity: '0.52',
+            }),
+            // Snout top rim highlight
+            el('path', {
+              d: 'M158 46C170 43 183 46 194 53',
+              stroke: '#e0e7ff',
+              'stroke-width': '2',
+              'stroke-linecap': 'round',
+              opacity: '0.7',
+            }),
+            // Subtle nostril slit
+            el('path', {
+              d: 'M197 62L201 64',
+              stroke: '#090b12',
+              'stroke-width': '2',
+              'stroke-linecap': 'round',
+            }),
+
+            // Cyber-lens stealth eye turret
+            el('circle', { cx: '170', cy: '60', r: '13.5', fill: '#090b12' }),
+            el('circle', {
+              cx: '170',
+              cy: '60',
+              r: '11.4',
+              stroke: '#818cf8',
+              'stroke-width': '1.4',
+              opacity: '0.65',
+            }),
+            // Reticle arc around lens
+            el('path', {
+              d: 'M161 53.5A11 11 0 0 1 179 53.5',
+              stroke: '#e0e7ff',
+              'stroke-width': '1.6',
+              'stroke-linecap': 'round',
+              opacity: '0.85',
+            }),
+            // Glowing rose-crimson decoy iris
+            el('circle', { cx: '170', cy: '60', r: '7.8', fill: 'url(#' + eyeId + ')' }),
+            // Focused pupil
+            el('circle', { cx: '171', cy: '60', r: '3.6', fill: '#090b12' }),
+            // Crisp specular highlights
+            el('circle', { cx: '173.4', cy: '56.8', r: '2.1', fill: '#ffffff', opacity: '0.94' }),
+            el('circle', { cx: '167.2', cy: '63.2', r: '1', fill: '#ffe4e6', opacity: '0.75' }),
+
+            // Tiny sleek glowing accent dot on shoulder
+            el('circle', { cx: '140', cy: '72', r: '2.4', fill: '#fb7185' }),
           ]
         );
       }
