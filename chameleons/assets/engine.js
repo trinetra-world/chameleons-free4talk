@@ -332,6 +332,12 @@
       if (patch.mode === 'classic' || patch.mode === 'girgit') {
         s.mode = patch.mode;
         state.mode = patch.mode;
+        if (patch.clueTimerSeconds === undefined) {
+          s.clueTimerSeconds = patch.mode === 'girgit' ? 30 : 45;
+        }
+        if (patch.mode === 'girgit' && patch.girgitAwareness === undefined) {
+          s.girgitAwareness = 'aware';
+        }
       }
       if ([1, 3, 5, 7].includes(Number(patch.roundCount))) {
         s.roundCount = Number(patch.roundCount);

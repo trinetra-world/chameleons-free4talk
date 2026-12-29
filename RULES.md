@@ -6,6 +6,14 @@ These rules apply **strictly** to everything inside `free4talk/` and to the publ
 
 ## 1. Visual & UI Design Rules
 
+- **Modern Girgit rules (sequential turns + ally awareness):**
+  - Sequential **turn-by-turn** clues (`CLUE_TURNS`): players submit one by one in `clueOrder` (if a Girgit is first, they must write first).
+  - **Everyone sees every clue live** as it is submitted (with `Sus` / `Vague` / `Agree` reactions).
+  - Default **30s per-player clue timer** (host-configurable).
+  - **Multiple Girgits see each other** (ally indicators + encrypted Girgit Faction Chat); **Agents never see** who the Girgits are.
+  - **Voting & Elimination:** player with the most votes is eliminated. Eliminated innocents become Ghost Spectators and **cannot give clues or vote** in subsequent rounds. Catching the Girgit(s) wins for Agents.
+  - **17 original curated categories** (zero scraped third-party copyrighted lists — keeps Free4Talk `Publish.md` Content Policy compliant).
+  - **Host settings:** number of Girgits, rounds, per-player clue timer, discussion timer, decoy closeness, tie breaker, and categories.
 - **Classic Chameleon uses simultaneous clues + 1 private Agent peek:**
   - All players submit clues at the same time during the clue timer window (never turn-by-turn).
   - Public `STATE` must **never** leak clue text during Classic `CLUE_TURNS` — send live `CLUE_FEED` strictly to Agents and a single `CLUE_PEEK` hint from one random Agent strictly to the Chameleon. Full clue text becomes public when `DISCUSSION` starts.

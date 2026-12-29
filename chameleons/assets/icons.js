@@ -680,6 +680,31 @@
           el('circle', { cx: '6.5', cy: '17.5', r: '2.5', fill: 'url(#' + g + ')' }),
           el('circle', { cx: '17.5', cy: '15.5', r: '2.5', fill: 'url(#' + g + ')' }),
         ]);
+      case 'home':
+        return makeSvg('0 0 24 24', className, [linGrad(g, resolveStops(palette || 'girgit'))], [
+          el('path', { d: 'M3.5 11L12 3.5 20.5 11v9a1.5 1.5 0 0 1-1.5 1.5h-4.5V15h-5v6.5H5A1.5 1.5 0 0 1 3.5 20v-9Z', fill: 'url(#' + g + ')', 'fill-opacity': '0.2', stroke: 'url(#' + g + ')', 'stroke-width': '1.9', 'stroke-linejoin': 'round' }),
+        ]);
+      case 'heart':
+        return makeSvg('0 0 24 24', className, [linGrad(g, resolveStops(palette || 'crimson'))], [
+          el('path', { d: 'M12 20.5s-7.5-4.8-9-9.5A5.2 5.2 0 0 1 12 6.8a5.2 5.2 0 0 1 9 4.2c-1.5 4.7-9 9.5-9 9.5Z', fill: 'url(#' + g + ')', 'fill-opacity': '0.26', stroke: 'url(#' + g + ')', 'stroke-width': '1.9', 'stroke-linejoin': 'round' }),
+        ]);
+      case 'brain':
+        return makeSvg('0 0 24 24', className, [linGrad(g, resolveStops(palette || 'violet'))], [
+          el('path', { d: 'M9.5 4A3.5 3.5 0 0 0 6 7.5a3 3 0 0 0-2 5.2 3.2 3.2 0 0 0 2 5.3A3.5 3.5 0 0 0 9.5 20H12V4H9.5Zm5 0A3.5 3.5 0 0 1 18 7.5a3 3 0 0 1 2 5.2 3.2 3.2 0 0 1-2 5.3A3.5 3.5 0 0 1 14.5 20H12V4h2.5Z', fill: 'url(#' + g + ')', 'fill-opacity': '0.2', stroke: 'url(#' + g + ')', 'stroke-width': '1.8', 'stroke-linejoin': 'round' }),
+        ]);
+      case 'briefcase':
+        return makeSvg('0 0 24 24', className, [linGrad(g, resolveStops(palette || 'amber'))], [
+          el('rect', { x: '3.5', y: '7', width: '17', height: '13', rx: '2.2', fill: 'url(#' + g + ')', 'fill-opacity': '0.2', stroke: 'url(#' + g + ')', 'stroke-width': '1.9' }),
+          el('path', { d: 'M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M3.5 12.5h17', stroke: 'url(#' + g + ')', 'stroke-width': '1.8', 'stroke-linecap': 'round' }),
+        ]);
+      case 'shirt':
+        return makeSvg('0 0 24 24', className, [linGrad(g, resolveStops(palette || 'blue'))], [
+          el('path', { d: 'M8.5 4L4 7.5 6.5 11l2-1.2V20h7V9.8l2 1.2L20 7.5 15.5 4a3.5 3.5 0 0 1-7 0Z', fill: 'url(#' + g + ')', 'fill-opacity': '0.2', stroke: 'url(#' + g + ')', 'stroke-width': '1.85', 'stroke-linejoin': 'round' }),
+        ]);
+      case 'book':
+        return makeSvg('0 0 24 24', className, [linGrad(g, resolveStops(palette || 'emerald'))], [
+          el('path', { d: 'M4.5 5.5A2 2 0 0 1 6.5 3.5H12v16H6.5a2 2 0 0 0-2 2v-16Zm15 0a2 2 0 0 0-2-2H12v16h5.5a2 2 0 0 1 2 2v-16Z', fill: 'url(#' + g + ')', 'fill-opacity': '0.2', stroke: 'url(#' + g + ')', 'stroke-width': '1.85', 'stroke-linejoin': 'round' }),
+        ]);
 
       default:
         return makeSvg('0 0 24 24', className, [linGrad(g, resolveStops(palette || 'emerald'))], [

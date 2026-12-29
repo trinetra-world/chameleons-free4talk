@@ -1,144 +1,200 @@
 /**
- * words.js — Curated word categories & Girgit semantic closeness engine.
+ * words.js — Original 17-category curated word bank & Girgit closeness engine.
  *
- * Includes tight semantic clusters (high closeness for Easy decoys),
- * sibling words (medium closeness), and distant category words (hard),
- * with Levenshtein fallback mirroring server/services/WordPairEngine.js.
+ * Categories match Modern Girgit rules (100% original curated words — zero
+ * scraped copyrighted lists, compliant with Free4Talk Publish.md §6).
+ * Words inside a cluster share high semantic closeness (Easy decoy band);
+ * cross-cluster words serve Medium & Hard bands with Levenshtein fallback.
  */
 (function (global) {
   'use strict';
 
-  // Each category has curated words AND semantic clusters (words inside a cluster are strongly related).
   const CATEGORIES = {
-    'Coffee & Drinks': {
-      icon: 'coffee',
-      clusters: [
-        ['Espresso', 'Americano', 'Ristretto', 'Macchiato'],
-        ['Latte', 'Cappuccino', 'Flatwhite', 'Mocha'],
-        ['Matcha', 'Chai', 'GreenTea', 'Oolong'],
-        ['Lemonade', 'IcedTea', 'Kombucha', 'Smoothie'],
-        ['Milkshake', 'Frappe', 'HotCocoa', 'Affogato'],
-      ],
-    },
     'Animals': {
       icon: 'paw',
       clusters: [
         ['Tiger', 'Lion', 'Leopard', 'Cheetah'],
         ['Wolf', 'Fox', 'Coyote', 'Jackal'],
-        ['Dolphin', 'Whale', 'Orca', 'Porpoise'],
-        ['Eagle', 'Falcon', 'Hawk', 'Osprey'],
+        ['Dolphin', 'Whale', 'Orca', 'Seal'],
+        ['Eagle', 'Falcon', 'Hawk', 'Owl'],
         ['Panda', 'Koala', 'Sloth', 'Raccoon'],
-        ['Octopus', 'Squid', 'Jellyfish', 'Starfish'],
+        ['Octopus', 'Squid', 'Crab', 'Lobster'],
       ],
     },
-    'Food & Cuisine': {
+    'Food & Drink': {
       icon: 'pizza',
       clusters: [
-        ['Pizza', 'Calzone', 'Lasagna', 'Pasta'],
-        ['Sushi', 'Ramen', 'Sashimi', 'Udon'],
-        ['Taco', 'Burrito', 'Quesadilla', 'Nachos'],
-        ['Burger', 'Sandwich', 'Wrap', 'Sub'],
-        ['Croissant', 'Brioche', 'Baguette', 'Muffin'],
-        ['Curry', 'Biryani', 'Tandoori', 'Masala'],
+        ['Espresso', 'Latte', 'Cappuccino', 'Mocha'],
+        ['Pizza', 'Pasta', 'Lasagna', 'Risotto'],
+        ['Sushi', 'Ramen', 'Dumpling', 'Noodle'],
+        ['Taco', 'Burrito', 'Nachos', 'Salsa'],
+        ['Croissant', 'Bagel', 'Pancake', 'Waffle'],
+        ['Curry', 'Biryani', 'Soup', 'Stew'],
       ],
     },
-    'Tech & Apps': {
-      icon: 'cpu',
+    'Around the House': {
+      icon: 'home',
       clusters: [
-        ['Laptop', 'Desktop', 'Tablet', 'Notebook'],
-        ['Router', 'Modem', 'Switch', 'Hotspot'],
-        ['Keyboard', 'Mouse', 'Trackpad', 'Stylus'],
-        ['Browser', 'Firewall', 'Server', 'Database'],
-        ['Podcast', 'Stream', 'Playlist', 'Channel'],
-        ['Camera', 'Drone', 'Webcam', 'GoPro'],
-      ],
-    },
-    'Travel & Places': {
-      icon: 'plane',
-      clusters: [
-        ['Airport', 'Station', 'Harbor', 'Terminal'],
-        ['Hotel', 'Hostel', 'Resort', 'Motel'],
-        ['Beach', 'Island', 'Lagoon', 'Coast'],
-        ['Desert', 'Canyon', 'Dune', 'Oasis'],
-        ['Glacier', 'Mountain', 'Volcano', 'Valley'],
-        ['Museum', 'Gallery', 'Theater', 'Library'],
-      ],
-    },
-    'Sports': {
-      icon: 'trophy',
-      clusters: [
-        ['Soccer', 'Futsal', 'Rugby', 'Hockey'],
-        ['Tennis', 'Badminton', 'Squash', 'PingPong'],
-        ['Boxing', 'Karate', 'Judo', 'Fencing'],
-        ['Surfing', 'Sailing', 'Kayaking', 'Rowing'],
-        ['Cycling', 'Running', 'Triathlon', 'Marathon'],
-        ['Chess', 'Poker', 'Checkers', 'Domino'],
-      ],
-    },
-    'Movies & Genres': {
-      icon: 'film',
-      clusters: [
-        ['Thriller', 'Mystery', 'Noir', 'Detective'],
-        ['Comedy', 'Parody', 'Sitcom', 'Satire'],
-        ['Fantasy', 'SciFi', 'Dystopia', 'Mythology'],
-        ['Director', 'Producer', 'Editor', 'Actor'],
-        ['Cinema', 'Popcorn', 'Trailer', 'Sequel'],
-        ['Oscar', 'Premiere', 'Casting', 'Script'],
-      ],
-    },
-    'Everyday Objects': {
-      icon: 'bag',
-      clusters: [
-        ['Backpack', 'Suitcase', 'Duffel', 'Satchel'],
-        ['Watch', 'Clock', 'Timer', 'Compass'],
-        ['Umbrella', 'Raincoat', 'Poncho', 'Boots'],
-        ['Mirror', 'Window', 'Lens', 'Prism'],
-        ['Candle', 'Lantern', 'Torch', 'Lamp'],
-        ['Pillow', 'Blanket', 'Cushion', 'Hammock'],
+        ['Sofa', 'Armchair', 'Cushion', 'Recliner'],
+        ['Kettle', 'Toaster', 'Blender', 'Microwave'],
+        ['Pillow', 'Blanket', 'Mattress', 'Curtain'],
+        ['Mirror', 'Candle', 'Vase', 'Lamp'],
+        ['Broom', 'Vacuum', 'Bucket', 'Sponge'],
+        ['Staircase', 'Balcony', 'Garage', 'Attic'],
       ],
     },
     'Nature & Weather': {
       icon: 'cloud',
       clusters: [
         ['Storm', 'Thunder', 'Lightning', 'Hurricane'],
-        ['Rainbow', 'Aurora', 'Sunset', 'Eclipse'],
-        ['Breeze', 'Monsoon', 'Tornado', 'Blizzard'],
-        ['River', 'Waterfall', 'Lake', 'Pond'],
+        ['Rainbow', 'Aurora', 'Sunrise', 'Eclipse'],
+        ['Breeze', 'Monsoon', 'Blizzard', 'Tornado'],
+        ['River', 'Waterfall', 'Lake', 'Stream'],
         ['Forest', 'Jungle', 'Meadow', 'Orchard'],
-        ['Pebble', 'Boulder', 'Crystal', 'Fossil'],
+        ['Glacier', 'Volcano', 'Canyon', 'Desert'],
       ],
     },
-    'Space & Science': {
-      icon: 'rocket',
+    'The Body & Health': {
+      icon: 'heart',
       clusters: [
-        ['Planet', 'Moon', 'Asteroid', 'Comet'],
-        ['Galaxy', 'Nebula', 'Pulsar', 'Quasar'],
-        ['Rocket', 'Satellite', 'Shuttle', 'Probe'],
-        ['Gravity', 'Orbit', 'Eclipse', 'Horizon'],
-        ['Atom', 'Proton', 'Neutron', 'Electron'],
-        ['Magnet', 'Battery', 'Circuit', 'Laser'],
+        ['Heart', 'Pulse', 'Lungs', 'Breath'],
+        ['Muscle', 'Skeleton', 'Spine', 'Joint'],
+        ['Fever', 'Cough', 'Allergy', 'Migraine'],
+        ['Bandage', 'Stethoscope', 'Syringe', 'Tablet'],
+        ['Sleep', 'Stretch', 'Sprint', 'Posture'],
+        ['Vision', 'Hearing', 'Balance', 'Reflex'],
       ],
     },
-    'Marvel': {
-      icon: 'bolt',
+    'People & Family': {
+      icon: 'users',
       clusters: [
-        ['Thor', 'Loki', 'Hela', 'Surtur'],
-        ['Wolverine', 'Sabretooth', 'Cyclops', 'Magneto'],
-        ['Venom', 'Carnage', 'Spider', 'Goblin'],
-        ['Thanos', 'Ultron', 'Galactus', 'Doom'],
-        ['Deadpool', 'Cable', 'Domino', 'Gambit'],
-        ['Vision', 'Hawkeye', 'Falcon', 'Hulk'],
+        ['Mother', 'Father', 'Sister', 'Brother'],
+        ['Cousin', 'Uncle', 'Aunt', 'Niece'],
+        ['Neighbor', 'Roommate', 'Partner', 'Friend'],
+        ['Captain', 'Mentor', 'Coach', 'Guide'],
+        ['Toddler', 'Teenager', 'Adult', 'Elder'],
+        ['Host', 'Guest', 'Stranger', 'Crowd'],
       ],
     },
-    'Music': {
+    'Feelings & Thoughts': {
+      icon: 'brain',
+      clusters: [
+        ['Joy', 'Relief', 'Pride', 'Gratitude'],
+        ['Worry', 'Panic', 'Doubt', 'Nerves'],
+        ['Anger', 'Envy', 'Spite', 'Regret'],
+        ['Focus', 'Memory', 'Logic', 'Instinct'],
+        ['Dream', 'Wish', 'Wonder', 'Curiosity'],
+        ['Calm', 'Patience', 'Courage', 'Trust'],
+      ],
+    },
+    'Jobs, Money & Politics': {
+      icon: 'briefcase',
+      clusters: [
+        ['Doctor', 'Surgeon', 'Nurse', 'Dentist'],
+        ['Lawyer', 'Judge', 'Senator', 'Mayor'],
+        ['Salary', 'Budget', 'Savings', 'Invoice'],
+        ['Election', 'Ballot', 'Debate', 'Treaty'],
+        ['Pilot', 'Chef', 'Architect', 'Baker'],
+        ['Tax', 'Loan', 'Stock', 'Profit'],
+      ],
+    },
+    'Travel & Places': {
+      icon: 'plane',
+      clusters: [
+        ['Airport', 'Station', 'Harbor', 'Subway'],
+        ['Hotel', 'Hostel', 'Resort', 'Cabin'],
+        ['Beach', 'Island', 'Lagoon', 'Coast'],
+        ['Museum', 'Gallery', 'Theater', 'Library'],
+        ['Passport', 'Luggage', 'Compass', 'Ticket'],
+        ['Bridge', 'Tunnel', 'Castle', 'Tower'],
+      ],
+    },
+    'Technology & Materials': {
+      icon: 'cpu',
+      clusters: [
+        ['Laptop', 'Tablet', 'Phone', 'Monitor'],
+        ['Router', 'Server', 'Sensor', 'Battery'],
+        ['Camera', 'Drone', 'Speaker', 'Headset'],
+        ['Copper', 'Steel', 'Marble', 'Granite'],
+        ['Glass', 'Ceramic', 'Rubber', 'Leather'],
+        ['Software', 'Circuit', 'Signal', 'Pixel'],
+      ],
+    },
+    'Music, Art & Stories': {
       icon: 'music',
       clusters: [
-        ['Guitar', 'Ukulele', 'Banjo', 'Violin'],
-        ['Piano', 'Keyboard', 'Organ', 'Synth'],
-        ['Drums', 'Bongo', 'Cymbal', 'Tambourine'],
-        ['Trumpet', 'Trombone', 'Saxophone', 'Clarinet'],
-        ['Melody', 'Harmony', 'Rhythm', 'Tempo'],
-        ['Concert', 'Festival', 'Encore', 'Vinyl'],
+        ['Guitar', 'Violin', 'Banjo', 'Ukulele'],
+        ['Piano', 'Drums', 'Flute', 'Trumpet'],
+        ['Novel', 'Poem', 'Fable', 'Comic'],
+        ['Canvas', 'Sketch', 'Statue', 'Mural'],
+        ['Chorus', 'Melody', 'Rhythm', 'Tempo'],
+        ['Cinema', 'Trailer', 'Encore', 'Script'],
+      ],
+    },
+    'Sports & Games': {
+      icon: 'trophy',
+      clusters: [
+        ['Soccer', 'Rugby', 'Hockey', 'Cricket'],
+        ['Tennis', 'Badminton', 'Squash', 'Golf'],
+        ['Boxing', 'Karate', 'Judo', 'Fencing'],
+        ['Chess', 'Checkers', 'Poker', 'Puzzle'],
+        ['Surfing', 'Rowing', 'Sailing', 'Diving'],
+        ['Cycling', 'Running', 'Archery', 'Skiing'],
+      ],
+    },
+    'Clothes & Fabric': {
+      icon: 'shirt',
+      clusters: [
+        ['Jacket', 'Hoodie', 'Sweater', 'Blazer'],
+        ['Jeans', 'Shorts', 'Trousers', 'Skirt'],
+        ['Scarf', 'Gloves', 'Beanie', 'Belt'],
+        ['Cotton', 'Wool', 'Silk', 'Linen'],
+        ['Denim', 'Velvet', 'Satin', 'Fleece'],
+        ['Sneaker', 'Boot', 'Sandal', 'Loafer'],
+      ],
+    },
+    'Fantasy & Crime': {
+      icon: 'flame',
+      clusters: [
+        ['Dragon', 'Griffin', 'Phoenix', 'Unicorn'],
+        ['Wizard', 'Potion', 'Spell', 'Wand'],
+        ['Castle', 'Dungeon', 'Knight', 'Crown'],
+        ['Heist', 'Alibi', 'Witness', 'Ransom'],
+        ['Clue', 'Mask', 'Vault', 'Escape'],
+        ['Shadow', 'Portal', 'Curse', 'Oracle'],
+      ],
+    },
+    'Colours, Numbers & Time': {
+      icon: 'clock',
+      clusters: [
+        ['Crimson', 'Amber', 'Indigo', 'Emerald'],
+        ['Silver', 'Bronze', 'Ivory', 'Cobalt'],
+        ['Second', 'Minute', 'Hour', 'Decade'],
+        ['Morning', 'Noon', 'Dusk', 'Midnight'],
+        ['Zero', 'Dozen', 'Century', 'Million'],
+        ['Spring', 'Summer', 'Autumn', 'Winter'],
+      ],
+    },
+    'School & Learning': {
+      icon: 'book',
+      clusters: [
+        ['Pencil', 'Notebook', 'Marker', 'Ruler'],
+        ['Essay', 'Quiz', 'Lecture', 'Thesis'],
+        ['Algebra', 'Physics', 'History', 'Biology'],
+        ['Globe', 'Atlas', 'Diploma', 'Locker'],
+        ['Chalk', 'Project', 'Tutor', 'Lesson'],
+        ['Library', 'Canvas', 'Campus', 'Debate'],
+      ],
+    },
+    'Ideas & Concepts': {
+      icon: 'sparkles',
+      clusters: [
+        ['Freedom', 'Justice', 'Honor', 'Mercy'],
+        ['Secret', 'Rumor', 'Truth', 'Legend'],
+        ['Chaos', 'Order', 'Balance', 'Karma'],
+        ['Gravity', 'Orbit', 'Echo', 'Horizon'],
+        ['Legacy', 'Habit', 'Luck', 'Destiny'],
+        ['Mirror', 'Symbol', 'Pattern', 'Riddle'],
       ],
     },
   };
@@ -216,7 +272,6 @@
     if (ca !== -1 && ca === cb) return 0.88;
     const maxLen = Math.max(a.length, b.length) || 1;
     const lev = 1 - levenshtein(a, b) / maxLen;
-    // Different clusters stay in medium (0.58-0.72) or hard (0.25-0.52) band
     return Math.min(0.72, 0.34 + lev * 0.38);
   }
 
@@ -250,10 +305,6 @@
       }))
       .sort((a, b) => b.score - a.score);
 
-    // Band selection mirroring server/services/WordPairEngine.js
-    // Easy: >= 0.80 (same tight semantic cluster)
-    // Medium: 0.48 - 0.79 (neighboring concept in category)
-    // Hard: < 0.48 (distant word in same category)
     let band = [];
     if (difficulty === 'easy') {
       band = ranked.filter((x) => x.score >= 0.8);
@@ -275,7 +326,6 @@
       }
     }
 
-    // Build a compact 12-word board containing secretWord + decoys + fillers
     const boardSet = new Set([secretWord, ...decoys]);
     const fillers = shuffle(all.filter((w) => !boardSet.has(w)));
     for (let i = 0; i < fillers.length && boardSet.size < 12; i++) {

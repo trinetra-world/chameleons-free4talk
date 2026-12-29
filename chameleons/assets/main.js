@@ -692,7 +692,7 @@
               ? el('span', { class: 'badge accent', text: 'Selected' })
               : el('span', { class: 'badge warn', text: 'Decoy' }),
           ]),
-          el('div', { class: 'mode-card-desc', text: 'Decoy words, multi-Girgit chat, clue reactions, instant win & revote.' }),
+          el('div', { class: 'mode-card-desc', text: 'Sequential turn-by-turn clues, everyone sees live clues, Girgits see each other.' }),
         ]
       ),
     ]);
@@ -709,9 +709,9 @@
       ),
       renderDropdown(
         'clueTimer',
-        'Clue Timer',
+        s.mode === 'girgit' ? 'Turn Timer (Each)' : 'Clue Timer',
         s.clueTimerSeconds,
-        [25, 45, 60, 90].map((n) => ({ value: n, label: n + ' seconds' })),
+        [20, 30, 45, 60, 90].map((n) => ({ value: n, label: n + ' seconds' })),
         !owner,
         (v) => engine.updateSettings({ clueTimerSeconds: Number(v) }),
         pal
@@ -859,7 +859,7 @@
           el('span', { class: 'row-wrap' }, [
             el('span', {
               class: 'subtext',
-              text: s.enabledCategories.length === 0 ? 'All 12 active' : s.enabledCategories.length + ' selected',
+              text: s.enabledCategories.length === 0 ? 'All ' + catMeta.length + ' active' : s.enabledCategories.length + ' selected',
             }),
             owner && s.enabledCategories.length > 0
               ? el('button', {
@@ -938,8 +938,13 @@
       ]);
     }
 
-    // Modern Girgit
+    // Modern Girgit (shows fellow Girgit allies ONLY to aware Girgits!)
     const showImpostor = r.isImpostor && !r.blindMode;
+    const myId = getMyId();
+    const otherAllies =
+      showImpostor && Array.isArray(r.allyIds)
+        ? r.allyIds.filter((id) => id !== myId)
+        : [];
     return el('div', { class: 'role-banner' + (showImpostor ? ' impostor' : '') + (compact ? ' compact' : '') }, [
       el('div', { class: 'role-left' }, [
         el('div', { class: 'role-emblem' }, [
@@ -954,6 +959,21 @@
             text: r.blindMode ? 'BLIND MODE' : showImpostor ? 'THE GIRGIT' : 'SECRET AGENT',
           }),
           el('div', { class: 'role-word', text: r.word || '—' }),
+          otherAllies.length > 0
+            ? el(
+                'div',
+                { class: 'ally-strip' },
+                [
+                  el('span', { class: 'subtext', style: 'font-size:11px;', text: 'Allies:' }),
+                  ...otherAllies.map((aid) =>
+                    el('span', { class: 'ally-chip' }, [
+                      svgIcon('flame', { class: 'g-icon xs', palette: 'girgit' }),
+                      renderProfileChip(aid, { size: 'sm', avatar: false }),
+                    ])
+                  ),
+                ]
+              )
+            : null,
         ]),
       ]),
       el('div', { class: 'role-meta' }, [
@@ -1773,6 +1793,12 @@
         (state ? state.players : []).map((p) => {
           const isTurn = state && state.phase === 'CLUE_TURNS' && state.currentClueUserId === p.id;
           const isElim = state && state.eliminatedIds.includes(p.id);
+          const myId = getMyId();
+          const allyList =
+            canGirgitChat && snapshot.myReveal && Array.isArray(snapshot.myReveal.allyIds)
+              ? snapshot.myReveal.allyIds
+              : [];
+          const isKnownAlly = p.id !== myId && allyList.includes(p.id);
           const hasClue =
             state &&
             state.phase === 'CLUE_TURNS' &&
@@ -1797,8 +1823,9 @@
                 renderProfileChip(p.id, { size: 'sm' }),
               ]),
               el('div', { class: 'player-row-right' }, [
+                isKnownAlly ? el('span', { class: 'ally-badge-mini', text: 'Ally' }) : null,
                 p.role === 'OWNER' ? svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }) : null,
-                isElim ? svgIcon('ghost', { class: 'g-icon xs', palette: 'violet' }) : null,
+                isElim ? el('span', { class: 'out-badge-mini', text: 'Out' }) : null,
                 hasClue ? svgIcon('check', { class: 'g-icon xs', palette: 'emerald' }) : null,
                 delta > 0 ? el('span', { class: 'score-delta', text: '+' + delta }) : null,
                 el('span', { class: 'score-val', text: p.score }),
