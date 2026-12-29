@@ -494,7 +494,7 @@ body[data-mode="girgit"] .topbar {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 278px;
+  width: 316px;
   max-width: calc(100vw - 24px);
   background: #0c1322;
   border: 1px solid var(--border-strong);
@@ -505,6 +505,38 @@ body[data-mode="girgit"] .topbar {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.nav-players-popover .player-row-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav-players-popover .player-row-left .profile-chip {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav-players-popover .f4t-name-frame.sm {
+  flex: 1;
+  min-width: 80px;
+  width: 100%;
+  height: 20px;
+}
+
+.host-badge-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fde68a;
 }
 
 body[data-mode="girgit"] .nav-players-popover {

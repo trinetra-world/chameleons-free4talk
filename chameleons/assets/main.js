@@ -118,7 +118,8 @@
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
-          lineHeight: size === 'lg' ? '18px' : '16px',
+          lineHeight: size === 'lg' ? '20px' : '18px',
+          width: '100%',
         },
         size === 'lg' ? 'f4t-name-frame' : 'f4t-name-frame sm'
       );
@@ -1039,7 +1040,7 @@
                 svgIcon('play', { class: 'g-icon sm', palette: s.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
                 canStart
                   ? 'Start Match (' + state.players.length + ' Players)'
-                  : 'Need 3+ Players in App (' + state.players.length + '/3)',
+                  : 'Need 3+ Players (' + state.players.length + '/3)',
               ]
             )
           : el('div', { class: 'card empty-note', text: 'Waiting for the room OWNER to start the match...' }),
@@ -2109,7 +2110,12 @@
                     ]),
                     el('div', { class: 'player-row-right' }, [
                       isKnownAlly ? el('span', { class: 'ally-badge-mini', text: 'Ally' }) : null,
-                      p.role === 'OWNER' ? svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }) : null,
+                      p.role === 'OWNER'
+                        ? el('span', { class: 'host-badge-mini', title: 'Room Host' }, [
+                            svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }),
+                            'Host',
+                          ])
+                        : null,
                       isElim ? el('span', { class: 'out-badge-mini', text: 'Out' }) : null,
                       isDiscReady ? el('span', { class: 'ready-badge-mini', text: 'Ready' }) : null,
                       hasClue ? svgIcon('check', { class: 'g-icon xs', palette: 'emerald' }) : null,
