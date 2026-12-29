@@ -72,7 +72,8 @@
     blue: [['0%', '#7dd3fc'], ['50%', '#3b82f6'], ['100%', '#6366f1']],
     crimson: [['0%', '#fda4af'], ['50%', '#f43f5e'], ['100%', '#9f1239']],
     amber: [['0%', '#fde68a'], ['50%', '#f59e0b'], ['100%', '#ea580c']],
-    girgit: [['0%', '#ff6b35'], ['55%', '#ffb347'], ['100%', '#f97316']],
+    girgit: [['0%', '#6366f1'], ['100%', '#6366f1']],
+    indigo: [['0%', '#6366f1'], ['100%', '#6366f1']],
     gold: [['0%', '#fef08a'], ['50%', '#f59e0b'], ['100%', '#b45309']],
     silver: [['0%', '#f8fafc'], ['55%', '#cbd5e1'], ['100%', '#64748b']],
     bronze: [['0%', '#fed7aa'], ['55%', '#fb923c'], ['100%', '#9a3412']],
@@ -210,19 +211,19 @@
       }
 
       case 'girgitArt': {
-        // Sleek geometric Modern Girgit illustration
+        // Sleek geometric Modern Girgit illustration (Graphite + Cool Indigo #6366F1)
         const g1 = uid('mg1');
         const g2 = uid('mg2');
         return makeSvg(
           '0 0 220 140',
           className,
           [
-            linGrad(g1, [['0%', '#ff6b35'], ['55%', '#ffb347'], ['100%', '#7a4e40']]),
-            linGrad(g2, [['0%', '#fde68a'], ['100%', '#ff6b35']]),
+            linGrad(g1, [['0%', '#6366f1'], ['100%', '#4338ca']]),
+            linGrad(g2, [['0%', '#a5b4fc'], ['100%', '#6366f1']]),
           ],
           [
-            el('ellipse', { cx: '112', cy: '125', rx: '70', ry: '8', fill: '#ff6b35', opacity: '0.18' }),
-            el('polygon', { points: '56,82 88,48 144,46 168,72 146,104 82,106', fill: 'url(#' + g1 + ')', opacity: '0.92' }),
+            el('ellipse', { cx: '112', cy: '125', rx: '70', ry: '8', fill: '#6366f1', opacity: '0.2' }),
+            el('polygon', { points: '56,82 88,48 144,46 168,72 146,104 82,106', fill: 'url(#' + g1 + ')', opacity: '0.94' }),
             el('polyline', {
               points: '58,82 40,74 30,90 18,86 14,104 28,112 40,98 54,102',
               stroke: 'url(#' + g2 + ')',
@@ -231,11 +232,11 @@
               'stroke-linejoin': 'round',
             }),
             el('polygon', { points: '150,48 182,42 204,68 182,88 152,80', fill: 'url(#' + g2 + ')' }),
-            el('polygon', { points: '88,48 116,32 144,46', fill: '#ffb347', opacity: '0.85' }),
-            el('circle', { cx: '176', cy: '63', r: '10', fill: '#171311' }),
-            el('circle', { cx: '176', cy: '63', r: '5.5', fill: 'url(#' + g2 + ')' }),
-            el('circle', { cx: '176', cy: '63', r: '2.2', fill: '#171311' }),
-            el('path', { d: 'M86 106L78 124M132 105L124 124', stroke: '#ffb347', 'stroke-width': '5', 'stroke-linecap': 'round' }),
+            el('polygon', { points: '88,48 116,32 144,46', fill: '#818cf8', opacity: '0.88' }),
+            el('circle', { cx: '176', cy: '63', r: '10', fill: '#090b12' }),
+            el('circle', { cx: '176', cy: '63', r: '5.5', fill: '#fb7185' }),
+            el('circle', { cx: '176', cy: '63', r: '2.2', fill: '#090b12' }),
+            el('path', { d: 'M86 106L78 124M132 105L124 124', stroke: '#818cf8', 'stroke-width': '5', 'stroke-linecap': 'round' }),
           ]
         );
       }

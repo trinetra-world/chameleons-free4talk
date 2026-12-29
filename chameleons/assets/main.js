@@ -885,7 +885,7 @@
               },
             },
             [
-              svgIcon('play', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+              svgIcon('play', { class: 'g-icon sm', palette: s.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
               canStart
                 ? 'Start Match (' + state.players.length + ' Players)'
                 : 'Need 3+ Players in App (' + state.players.length + '/3)',
@@ -1119,7 +1119,7 @@
                     },
                   },
                   [
-                    svgIcon('check', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                    svgIcon('check', { class: 'g-icon sm', palette: state.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
                     amReady ? 'Ready' : "I'm Ready",
                   ]
                 )
@@ -1271,7 +1271,7 @@
               'button',
               { class: 'btn btn-primary', type: 'submit', style: 'padding: 12px 20px; font-size: 13.5px;' },
               [
-                svgIcon('send', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                svgIcon('send', { class: 'g-icon sm', palette: state.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
                 'Submit Clue',
               ]
             ),
@@ -1597,7 +1597,7 @@
                 'button',
                 { class: 'btn btn-primary', onClick: () => engine.nextRound() },
                 [
-                  svgIcon('arrowRight', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                  svgIcon('arrowRight', { class: 'g-icon sm', palette: state.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
                   'Next Round',
                 ]
               )
@@ -1672,7 +1672,7 @@
                   'button',
                   { class: 'btn btn-primary', onClick: () => engine.playAgain() },
                   [
-                    svgIcon('refresh', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                    svgIcon('refresh', { class: 'g-icon sm', palette: state.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
                     'Play Again',
                   ]
                 )
@@ -1935,7 +1935,7 @@
               onClick: () => startSoloPreview(),
             },
             [
-              svgIcon('play', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+              svgIcon('play', { class: 'g-icon sm', palette: s.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
               'Launch Solo Preview',
             ]
           ),

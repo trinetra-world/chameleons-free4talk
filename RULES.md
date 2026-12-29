@@ -31,7 +31,7 @@ These rules apply **strictly** to everything inside `free4talk/` and to the publ
   - Have `aria-hidden="true"` when decorative.
 - **Faithful parity with the main website:**
   - **Classic Chameleon** (`data-mode="classic"`): deep slate glassmorphism arena (`#060b12` → `#0d1522`), emerald/teal + royal-blue ambient glows, holographic status pills with pulsing indicator dots (`CATEGORY`, `TARGET` / `CHAMELEON`, `ROUND`), framed 3×3 word grid with shimmer hover & glowing emerald `TARGET` badge, podium leaderboard with Gold / Silver / Bronze rank medallions.
-  - **Modern Girgit** (`data-mode="girgit"`): warm obsidian/ember palette (`#0C0A09`, `#FF6B35`, `#FFB347`), amber accents, sleek encrypted Girgit Chat panel.
+  - **Modern Girgit** (`data-mode="girgit"`): **Graphite + Cool Indigo** palette (`#090B12` base, `#121624` surface, `#6366F1` primary accent, `#FB7185` impostor/Girgit alert), sleek encrypted Girgit Faction Chat panel.
 - **Zero external CDNs or fonts:** use native system font stacks and inline SVGs only.
 - **Smooth, responsive iframe layout:** must look crisp inside narrow Free4Talk side/modal iframes (`≥ 360px`) AND render a dedicated compact muted floating pill when `DISPLAY_MODE === 'MINIMIZED'`.
 
