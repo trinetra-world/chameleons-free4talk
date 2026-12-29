@@ -34,6 +34,8 @@
 
   let openDropdownKey = null;
   let playersOpen = false;
+  let girgitChatOpen = false;
+  let girgitChatSeenCount = 0;
   let tickTimer = null;
   let lastPhaseSeen = null;
   let lastRenderedPhase = null;
@@ -60,9 +62,10 @@
     if (changed) render();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && (openDropdownKey || playersOpen)) {
+    if (e.key === 'Escape' && (openDropdownKey || playersOpen || girgitChatOpen)) {
       openDropdownKey = null;
       playersOpen = false;
+      girgitChatOpen = false;
       render();
     }
   });
@@ -1834,15 +1837,26 @@
 
   // ── Navbar Players Pill + Popover (replaces right sidebar in BOTH editions) ──
 
+  function getGirgitAllyIds(state) {
+    if (
+      !state ||
+      state.mode !== 'girgit' ||
+      state.settings.girgitAwareness !== 'aware' ||
+      !snapshot.myReveal ||
+      !snapshot.myReveal.isImpostor ||
+      state.phase === 'LOBBY'
+    ) {
+      return [];
+    }
+    const myId = getMyId();
+    const list = Array.isArray(snapshot.myReveal.allyIds)
+      ? snapshot.myReveal.allyIds
+      : [];
+    return list.filter((id) => id !== myId);
+  }
+
   function isGirgitFactionActive(state) {
-    return Boolean(
-      state &&
-      state.mode === 'girgit' &&
-      state.settings.girgitAwareness === 'aware' &&
-      snapshot.myReveal &&
-      snapshot.myReveal.isImpostor &&
-      state.phase !== 'LOBBY'
-    );
+    return getGirgitAllyIds(state).length > 0;
   }
 
   function renderNavbarPlayers(state, pal) {
@@ -1948,69 +1962,168 @@
     return el('div', { class: 'nav-players-wrap' }, [trigger, popover]);
   }
 
-  // ── Encrypted Girgit Faction Chat (in-stage only, never a right sidebar) ──
+  // ── Floating Encrypted Girgit Faction Chat (STRICTLY 2+ Girgits only) ──
 
-  function renderGirgitFactionPanel(state) {
-    if (!isGirgitFactionActive(state)) return null;
+  function renderFloatingGirgitChat(state) {
+    const allyIds = getGirgitAllyIds(state);
+    if (allyIds.length === 0) return null;
+
+    const myId = getMyId();
+    const messages = Array.isArray(snapshot.girgitChat) ? snapshot.girgitChat : [];
+    if (girgitChatOpen) {
+      girgitChatSeenCount = messages.length;
+    }
+    const unread = girgitChatOpen ? 0 : Math.max(0, messages.length - girgitChatSeenCount);
+    const unreadLabel = unread > 9 ? '9+' : String(unread);
+
+    const toggleChat = () => {
+      girgitChatOpen = !girgitChatOpen;
+      if (girgitChatOpen) {
+        girgitChatSeenCount = messages.length;
+        playersOpen = false;
+        openDropdownKey = null;
+      }
+      render();
+    };
+
+    const fab = el(
+      'button',
+      {
+        type: 'button',
+        class: 'faction-fab' + (girgitChatOpen ? ' open' : ''),
+        title: girgitChatOpen ? 'Close Girgit Faction Chat' : 'Girgit Faction Chat (Encrypted)',
+        'aria-label': girgitChatOpen ? 'Close Girgit Faction Chat' : 'Open Girgit Faction Chat',
+        'aria-expanded': girgitChatOpen ? 'true' : 'false',
+        onClick: (e) => {
+          e.stopPropagation();
+          toggleChat();
+        },
+      },
+      [
+        svgIcon(girgitChatOpen ? 'close' : 'chat', {
+          class: 'g-icon md',
+          palette: [['0%', '#ffffff'], ['100%', '#ffffff']],
+        }),
+        unread > 0
+          ? el('span', { class: 'faction-fab-badge', text: unreadLabel })
+          : null,
+      ]
+    );
+
+    if (!girgitChatOpen) {
+      return el('div', { class: 'faction-float-root' }, [fab]);
+    }
+
+    const allyChips = el(
+      'div',
+      { class: 'faction-allies-bar' },
+      [
+        el('span', { class: 'faction-allies-label', text: 'Allies' }),
+        el(
+          'div',
+          { class: 'faction-allies-chips' },
+          allyIds.map((id) =>
+            el('span', { class: 'ally-chip' }, [renderProfileChip(id, { size: 'sm' })])
+          )
+        ),
+      ]
+    );
 
     const chatMessages = el(
       'div',
-      { class: 'chat-messages' },
-      snapshot.girgitChat.length === 0
-        ? el('div', {
-            class: 'empty-note',
-            text: 'Private faction channel — only aware Girgits see this.',
+      { class: 'faction-messages' },
+      messages.length === 0
+        ? el('div', { class: 'faction-empty' }, [
+            svgIcon('lock', { class: 'g-icon md', palette: 'crimson' }),
+            el('div', { class: 'faction-empty-title', text: 'Encrypted Channel Ready' }),
+            el('div', {
+              class: 'faction-empty-sub',
+              text: 'Only you and your Girgit allies can see messages here.',
+            }),
+          ])
+        : messages.map((m) => {
+            const isMine = m.from === myId;
+            return el('div', { class: 'faction-msg' + (isMine ? ' mine' : ' ally') }, [
+              !isMine
+                ? el('div', { class: 'faction-msg-sender' }, [
+                    renderProfileChip(m.from, { size: 'sm', avatar: false }),
+                  ])
+                : null,
+              el('div', { class: 'faction-msg-bubble', text: m.text }),
+            ]);
           })
-        : snapshot.girgitChat.map((m) =>
-            el('div', { class: 'chat-msg' }, [
-              el('div', { class: 'chat-msg-head' }, [
-                renderProfileChip(m.from, { size: 'sm', avatar: false }),
-              ]),
-              el('div', { text: m.text }),
-            ])
-          )
     );
 
-    return el('div', { class: 'chat-panel stage-faction-chat' }, [
-      el('div', { class: 'chat-header-girgit' }, [
-        el('span', { class: 'card-title-left' }, [
-          svgIcon('lock', { class: 'g-icon xs', palette: 'crimson' }),
-          'Girgit Faction Chat',
+    const drawer = el(
+      'div',
+      {
+        class: 'faction-drawer',
+        role: 'dialog',
+        'aria-label': 'Girgit Faction Chat',
+        onClick: (e) => e.stopPropagation(),
+      },
+      [
+        el('div', { class: 'faction-drawer-head' }, [
+          el('span', { class: 'faction-drawer-title' }, [
+            svgIcon('lock', { class: 'g-icon sm', palette: 'crimson' }),
+            el('span', { text: 'Girgit Chat' }),
+          ]),
+          el('div', { class: 'faction-drawer-head-right' }, [
+            el('span', { class: 'badge danger', text: 'Encrypted' }),
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 'faction-close-btn',
+                title: 'Minimize chat',
+                'aria-label': 'Minimize chat',
+                onClick: toggleChat,
+              },
+              [svgIcon('close', { class: 'g-icon sm' })]
+            ),
+          ]),
         ]),
-        el('span', { class: 'badge danger', text: 'Encrypted' }),
-      ]),
-      chatMessages,
-      el(
-        'form',
-        {
-          class: 'chat-form',
-          onSubmit: (e) => {
-            e.preventDefault();
-            const val = draftGirgitChat.trim();
-            if (!val) return;
-            engine.sendGirgitChat(val);
-            draftGirgitChat = '';
-          },
-        },
-        [
-          el('input', {
-            class: 'text-input',
-            type: 'text',
-            maxlength: '160',
-            placeholder: 'Whisper to Girgit allies...',
-            value: draftGirgitChat,
-            onInput: (e) => {
-              draftGirgitChat = e.target.value;
+        allyChips,
+        chatMessages,
+        el(
+          'form',
+          {
+            class: 'faction-form',
+            onSubmit: (e) => {
+              e.preventDefault();
+              const val = draftGirgitChat.trim();
+              if (!val) return;
+              engine.sendGirgitChat(val);
+              draftGirgitChat = '';
             },
-          }),
-          el(
-            'button',
-            { class: 'btn btn-sm', type: 'submit', title: 'Send to Girgit allies' },
-            [svgIcon('send', { class: 'g-icon xs', palette: 'crimson' })]
-          ),
-        ]
-      ),
-    ]);
+          },
+          [
+            el('input', {
+              class: 'text-input faction-input',
+              type: 'text',
+              maxlength: '160',
+              placeholder: 'Whisper to Girgit allies...',
+              value: draftGirgitChat,
+              onInput: (e) => {
+                draftGirgitChat = e.target.value;
+              },
+            }),
+            el(
+              'button',
+              {
+                class: 'faction-send-btn',
+                type: 'submit',
+                title: 'Send to Girgit allies',
+                'aria-label': 'Send',
+              },
+              [svgIcon('send', { class: 'g-icon sm', palette: [['0%', '#ffffff'], ['100%', '#ffffff']] })]
+            ),
+          ]
+        ),
+      ]
+    );
+
+    return el('div', { class: 'faction-float-root' }, [drawer, fab]);
   }
 
   function renderStandaloneGate() {
@@ -2108,11 +2221,14 @@
       );
     }
 
+    if (state.phase === 'LOBBY') {
+      girgitChatOpen = false;
+      girgitChatSeenCount = 0;
+    }
+
     const stageContent =
       state.phase === 'LOBBY' ? renderLobby(state) : renderActiveStage(state);
-    const factionChat = renderGirgitFactionPanel(state);
     const stageNodes = Array.isArray(stageContent) ? stageContent.slice() : [stageContent];
-    if (factionChat) stageNodes.push(factionChat);
 
     const stageEl = el(
       'main',
@@ -2122,6 +2238,9 @@
 
     frag.appendChild(el('div', { class: 'main-layout' }, [stageEl]));
 
+    const floatingChat = renderFloatingGirgitChat(state);
+    if (floatingChat) frag.appendChild(floatingChat);
+
     appRoot.replaceChildren(frag);
 
     // Restore scroll position within same phase so screen never jumps or flashes
@@ -2129,7 +2248,7 @@
       stageEl.scrollTop = prevScroll;
     }
 
-    const chatBox = appRoot.querySelector('.chat-messages');
+    const chatBox = appRoot.querySelector('.faction-messages');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
     if (wasInput) {

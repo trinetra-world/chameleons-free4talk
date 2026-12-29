@@ -298,14 +298,17 @@
     function relayGirgitChat(msg) {
       if (!transport.isOwner() || !state || state.mode !== 'girgit') return;
       if (state.settings.girgitAwareness !== 'aware') return;
+      if (secrets.girgitIds.length < 2) return;
       if (!secrets.girgitIds.includes(msg.from)) return;
-      pushChat(girgitChat, msg);
       const myId = transport.getMe().id;
+      if (secrets.girgitIds.includes(myId)) {
+        pushChat(girgitChat, msg);
+        notify();
+      }
       const targets = secrets.girgitIds.filter((id) => id !== myId);
       if (targets.length > 0) {
         transport.sendTcp(targets, { type: MSG.CHAT_GIRGIT, msg });
       }
-      notify();
     }
 
     function scheduleDeadline(seconds, onExpire) {
