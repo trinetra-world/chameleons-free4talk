@@ -6,7 +6,8 @@ These rules apply **strictly** to everything inside `free4talk/` and to the publ
 
 ## 1. Visual & UI Design Rules
 
-- **Modern Girgit rules (sequential turns + ally awareness):**
+- **Modern Girgit rules (NO word board, sequential turns, ally awareness):**
+  - **No 3×3 or category word grid** in Modern Girgit — Agents get the secret word, Girgits get a separate closely-related decoy word privately. Players deduce roles purely from comparing live clues.
   - Sequential **turn-by-turn** clues (`CLUE_TURNS`): players submit one by one in `clueOrder` (if a Girgit is first, they must write first).
   - **Everyone sees every clue live** as it is submitted (with `Sus` / `Vague` / `Agree` reactions).
   - Default **30s per-player clue timer** (host-configurable).

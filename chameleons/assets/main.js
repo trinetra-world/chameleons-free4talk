@@ -692,7 +692,7 @@
               ? el('span', { class: 'badge accent', text: 'Selected' })
               : el('span', { class: 'badge warn', text: 'Decoy' }),
           ]),
-          el('div', { class: 'mode-card-desc', text: 'Sequential turn-by-turn clues, everyone sees live clues, Girgits see each other.' }),
+          el('div', { class: 'mode-card-desc', text: 'No word board — separate secret vs decoy word, 30s turns, Girgits see allies.' }),
         ]
       ),
     ]);
@@ -984,6 +984,8 @@
   }
 
   function renderWordBoard(state, guessMode) {
+    // Modern Girgit has NO word board / 3x3 grid — only Classic Chameleon uses the board!
+    if (state.mode === 'girgit') return null;
     if (!state.boardWords || state.boardWords.length === 0) return null;
     const myWord = snapshot.myReveal && !snapshot.myReveal.isImpostor ? snapshot.myReveal.word : null;
     const girgitMyWord = snapshot.myReveal && state.mode === 'girgit' ? snapshot.myReveal.word : null;
@@ -1353,13 +1355,17 @@
         ]);
       }
 
-      // Unified Side-by-Side Workspace: 3x3 Arena + Clue Card ALWAYS visible together!
-      nodes.push(
-        el('div', { class: 'clue-workspace' }, [
-          renderWordBoard(state, false),
-          el('div', { class: arenaClass }, [heroHead, progressBar, chameleonHintBox, actionBody, queueWrap]),
-        ])
-      );
+      // Classic: Side-by-Side 3x3 Arena + Clue Card. Girgit: Full-width Turn Spotlight (NO word board!)
+      if (state.mode === 'girgit') {
+        nodes.push(el('div', { class: arenaClass }, [heroHead, progressBar, chameleonHintBox, actionBody, queueWrap]));
+      } else {
+        nodes.push(
+          el('div', { class: 'clue-workspace' }, [
+            renderWordBoard(state, false),
+            el('div', { class: arenaClass }, [heroHead, progressBar, chameleonHintBox, actionBody, queueWrap]),
+          ])
+        );
+      }
 
       // Clue feed below: in Classic, Agents see live feed while Chameleon sees ONLY their single peek!
       if (isChameleonClassic) {

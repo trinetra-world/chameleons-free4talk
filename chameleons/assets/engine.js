@@ -481,7 +481,8 @@
           secrets.girgitWordsByPlayer[id] = pack.decoys[i % pack.decoys.length];
         });
         secrets.girgitWordSummary = pack.decoys.join(', ');
-        state.boardWords = pack.boardWords;
+        // Modern Girgit has NO word grid/board — Agents and Girgits only see their own separate word!
+        state.boardWords = [];
         state.phase = 'ROLE_REVEAL';
         sendAllReveals();
         scheduleDeadline(12, () => enterCluePhase());
