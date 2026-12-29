@@ -1341,7 +1341,10 @@
     const pal = activePalette(state);
     const nodes = [];
 
-    if (state.phase !== 'GAME_OVER' && !(state.mode === 'girgit' && state.phase === 'ROLE_REVEAL')) {
+    if (
+      state.phase !== 'GAME_OVER' &&
+      !(state.mode === 'girgit' && (state.phase === 'ROLE_REVEAL' || state.phase === 'ELIMINATION'))
+    ) {
       const useCompactRole = ['CLUE_TURNS', 'DISCUSSION', 'VOTING'].includes(state.phase);
       nodes.push(renderRoleBanner(state, useCompactRole));
     }
@@ -1907,6 +1910,73 @@
     }
 
     if (state.phase === 'REVEAL' || state.phase === 'ELIMINATION') {
+      if (state.mode === 'girgit' && state.phase === 'ELIMINATION') {
+        const aliveCount = state.players.filter(
+          (p) => !state.eliminatedIds.includes(p.id) && p.online
+        ).length;
+        const totalPlayers = state.players.filter((p) => p.online).length;
+        const isBad = Boolean(state.lastEliminatedId && !state.lastEliminatedWasImpostor);
+
+        const elimCard = el('div', { class: 'card study-card-girgit elim-card-girgit' }, [
+          el('div', { class: 'elim-emblem' + (isBad ? ' bad' : '') }, [
+            svgIcon(
+              state.lastEliminatedWasImpostor ? 'shield' : isBad ? 'alert' : 'clock',
+              {
+                class: 'g-icon lg',
+                palette: state.lastEliminatedWasImpostor ? 'emerald' : isBad ? 'crimson' : 'blue',
+              }
+            ),
+          ]),
+          el('div', { class: 'study-card-head' }, [
+            el('div', { class: 'section-heading study-heading', text: outcomeLabel(state) }),
+            el('p', {
+              class: 'subtext study-sub',
+              text: 'The same category, secret word, and decoy word carry into the next round.',
+            }),
+          ]),
+          state.lastEliminatedId
+            ? el('div', { class: 'elim-voted-row' }, [
+                el('span', { class: 'subtext', text: 'Voted out:' }),
+                el('span', { class: 'elim-voted-chip' }, [
+                  renderProfileChip(state.lastEliminatedId, { size: 'sm' }),
+                ]),
+              ])
+            : null,
+          el('div', { class: 'study-actions' }, [
+            owner
+              ? el(
+                  'button',
+                  {
+                    class: 'btn btn-primary study-ready-btn',
+                    onClick: () => engine.nextRound(),
+                  },
+                  [
+                    svgIcon('arrowRight', {
+                      class: 'g-icon sm',
+                      palette: [['0%', '#ffffff'], ['100%', '#e0e7ff']],
+                    }),
+                    'Next Round',
+                  ]
+                )
+              : el('span', {
+                  class: 'subtext',
+                  text: 'Waiting for the Host to start the next round...',
+                }),
+          ]),
+          el('div', { class: 'study-meta-strip' }, [
+            el('span', { class: 'badge accent', text: 'Same word continues' }),
+            el('span', { class: 'badge', text: aliveCount + ' / ' + totalPlayers + ' alive' }),
+            el('span', { class: 'badge', text: 'Round ' + state.round + ' of ' + state.totalRounds }),
+          ]),
+        ]);
+
+        const shellNodes = [renderRoleBanner(state, true), elimCard];
+        const pastDiscuss = renderPastCluesCard(state);
+        if (pastDiscuss) shellNodes.push(pastDiscuss);
+        nodes.push(el('div', { class: 'girgit-reveal-shell' }, shellNodes));
+        return nodes;
+      }
+
       nodes.push(
         el('div', { class: 'reveal-box' + (state.winner === 'impostors' ? ' impostor-win' : '') }, [
           el('div', { class: 'row-wrap' }, [

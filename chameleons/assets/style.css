@@ -2829,10 +2829,46 @@ body[data-mode="girgit"] .turn-now-tag {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding-top: 4px;
   border-top: 1px solid rgba(165, 180, 252, 0.14);
   width: 100%;
   padding-top: 14px;
+}
+
+.elim-card-girgit {
+  gap: 16px;
+}
+
+.elim-emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(165, 180, 252, 0.36);
+}
+
+.elim-emblem.bad {
+  background: rgba(251, 113, 133, 0.14);
+  border-color: rgba(251, 113, 133, 0.45);
+}
+
+.elim-voted-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.elim-voted-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px 5px 7px;
+  border-radius: 999px;
+  background: rgba(251, 113, 133, 0.12);
+  border: 1px solid rgba(251, 113, 133, 0.38);
 }
 
 /* ── Ready-to-Vote & Inline Form ── */
