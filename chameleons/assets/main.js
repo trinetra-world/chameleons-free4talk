@@ -27,6 +27,7 @@
     state: null,
     myReveal: null,
     cluePeek: null,
+    agentClueFeed: [],
     girgitChat: [],
     ownerConnected: true,
   };
@@ -298,7 +299,7 @@
         setTimeout(() => engine.handleIncoming(id, { type: EngineMod.MSG.ACTION_READY }), 700 + i * 350);
       });
     } else if (state.phase === 'CLUE_TURNS') {
-      const sequential = state.mode === 'girgit' || state.settings.turnBasedClues;
+      const sequential = state.mode === 'girgit';
       if (sequential) {
         const cur = state.currentClueUserId;
         if (cur && cur.startsWith('bot-')) {
@@ -308,11 +309,12 @@
           }, 900);
         }
       } else {
+        // Classic: simultaneous clues at staggered natural times
         bots.forEach((id, i) => {
           setTimeout(() => {
             const word = BOT_CLUES[Math.floor(Math.random() * BOT_CLUES.length)];
             engine.handleIncoming(id, { type: EngineMod.MSG.ACTION_CLUE, text: word });
-          }, 800 + i * 450);
+          }, 900 + i * 1100);
         });
       }
     } else if (state.phase === 'VOTING') {
@@ -585,7 +587,7 @@
               ? el('span', { class: 'badge accent', text: 'Selected' })
               : el('span', { class: 'badge', text: 'Tabletop' }),
           ]),
-          el('div', { class: 'mode-card-desc', text: '3x3 grid arena, 1 blind impostor, asymmetric clue peek, last-chance guess.' }),
+          el('div', { class: 'mode-card-desc', text: '3x3 grid arena, simultaneous clues, 1 random hint peek for the Chameleon.' }),
         ]
       ),
       el(
@@ -687,20 +689,11 @@
             el('label', { class: 'toggle-label' }, [
               el('input', {
                 type: 'checkbox',
-                checked: s.turnBasedClues,
-                disabled: !owner,
-                onChange: (e) => engine.updateSettings({ turnBasedClues: e.target.checked }),
-              }),
-              'Turn-based clues',
-            ]),
-            el('label', { class: 'toggle-label' }, [
-              el('input', {
-                type: 'checkbox',
                 checked: s.cluePeek,
                 disabled: !owner,
                 onChange: (e) => engine.updateSettings({ cluePeek: e.target.checked }),
               }),
-              'Chameleon clue peek',
+              'Give Chameleon 1 random Agent hint peek',
             ]),
           ])
         : el('div', { class: 'toggle-row' }, [
@@ -931,8 +924,9 @@
     ]);
   }
 
-  function renderClueList(state) {
-    if (!state.clues || state.clues.length === 0) {
+  function renderClueList(state, overrideClues) {
+    const list = Array.isArray(overrideClues) ? overrideClues : state.clues;
+    if (!list || list.length === 0) {
       return el('div', { class: 'empty-note', text: 'No clues submitted yet.' });
     }
     const myId = getMyId();
@@ -946,7 +940,7 @@
     return el(
       'div',
       { class: 'clue-list' },
-      state.clues.map((clue) => {
+      list.map((clue) => {
         const reactions = Array.isArray(clue.reactions) ? clue.reactions : [];
         return el('div', { class: 'clue-item' }, [
           el('div', { class: 'clue-item-head' }, [
@@ -1053,9 +1047,15 @@
     }
 
     if (state.phase === 'CLUE_TURNS') {
-      const sequential = state.mode === 'girgit' || state.settings.turnBasedClues;
-      const myClue = state.clues.find((c) => c.userId === myId);
-      const already = Boolean(myClue);
+      const sequential = state.mode === 'girgit';
+      const isChameleonClassic = state.mode === 'classic' && Boolean(snapshot.myReveal && snapshot.myReveal.isImpostor);
+      const submittedIds = Array.isArray(state.submittedClueIds)
+        ? state.submittedClueIds
+        : state.clues.map((c) => c.userId);
+      const myClue =
+        (isChameleonClassic ? null : (state.mode === 'classic' ? snapshot.agentClueFeed : state.clues).find((c) => c.userId === myId)) ||
+        (state.clues.find((c) => c.userId === myId) || null);
+      const already = submittedIds.includes(myId);
       const isMyTurn = !isElim && !already && (!sequential || state.currentClueUserId === myId);
       const totalSec = Math.max(1, Number(state.settings.clueTimerSeconds) || 45);
       const left = getTimeLeft();
@@ -1063,8 +1063,10 @@
       const barState = left > 0 && left <= 10 ? ' urgent' : left > 10 && left <= Math.min(20, totalSec * 0.4) ? ' warn' : '';
 
       const arenaClass = 'turn-arena' + (isMyTurn ? ' my-turn' : already ? ' done' : '');
-      const headlineNode = isMyTurn
-        ? el('div', { class: 'turn-headline', text: 'Your turn — drop a clue' })
+      const headlineNode = isChameleonClassic && !already
+        ? el('div', { class: 'turn-headline', text: 'Deduce & blend in' })
+        : isMyTurn
+        ? el('div', { class: 'turn-headline', text: sequential ? 'Your turn — drop a clue' : 'Write your clue now' })
         : sequential && state.currentClueUserId
         ? el('div', { class: 'turn-headline' }, [
             el('span', { text: 'Waiting for' }),
@@ -1075,9 +1077,9 @@
       const heroHead = el('div', { class: 'turn-hero-head' }, [
         el('div', { class: 'turn-hero-left' }, [
           el('div', { class: 'turn-emblem' }, [
-            svgIcon(isMyTurn ? 'send' : already ? 'check' : 'clock', {
+            svgIcon(isMyTurn ? (isChameleonClassic ? 'chameleon' : 'send') : already ? 'check' : 'clock', {
               class: 'g-icon lg',
-              palette: isMyTurn || already ? pal : 'blue',
+              palette: isChameleonClassic && !already ? 'amber' : isMyTurn || already ? pal : 'blue',
             }),
           ]),
           el('div', {}, [
@@ -1112,6 +1114,15 @@
         }),
       ]);
 
+      // In Classic mode, show a dedicated Peek Waiting/Hint box right inside the Chameleon's card
+      const chameleonHintBox =
+        isChameleonClassic && state.settings.cluePeek && !already && !snapshot.cluePeek
+          ? el('div', { class: 'peek-waiting-box' }, [
+              svgIcon('eye', { class: 'g-icon sm', palette: 'amber' }),
+              'Waiting for 1 random Agent hint so you can blend in...',
+            ])
+          : null;
+
       let actionBody = null;
       if (isMyTurn) {
         actionBody = el(
@@ -1132,7 +1143,7 @@
               class: 'turn-clue-input',
               type: 'text',
               maxlength: '28',
-              placeholder: 'Type one word or short clue...',
+              placeholder: isChameleonClassic ? 'Blend in with a convincing clue...' : 'Type one word or short clue...',
               value: draftClue,
               onInput: (e) => {
                 draftClue = e.target.value;
@@ -1152,9 +1163,9 @@
         actionBody = el('div', { class: 'turn-locked-bar' }, [
           el('span', { class: 'card-title-left' }, [
             svgIcon('check', { class: 'g-icon sm', palette: 'emerald' }),
-            'Your clue is submitted and locked in:',
+            'Clue locked in',
           ]),
-          el('span', { class: 'turn-locked-word', text: myClue.text }),
+          myClue ? el('span', { class: 'turn-locked-word', text: myClue.text }) : null,
         ]);
       } else if (isElim) {
         actionBody = el('p', { class: 'subtext', text: 'You are spectating this round.' });
@@ -1163,14 +1174,15 @@
           class: 'subtext',
           text: sequential
             ? 'Study the board and plan your hint while they decide.'
-            : 'Other agents are still writing their clues.',
+            : 'Anyone can submit at any time before the timer ends.',
         });
       }
 
+      // Queue (Girgit sequential) OR Submission Tracker (Classic simultaneous)
       let queueWrap = null;
       if (sequential && state.clueOrder && state.clueOrder.length > 0) {
         const items = state.clueOrder.map((uid, idx) => {
-          const isDone = state.clues.some((c) => c.userId === uid);
+          const isDone = submittedIds.includes(uid);
           const isCurrent = state.currentClueUserId === uid;
           return el(
             'div',
@@ -1192,31 +1204,79 @@
         queueWrap = el('div', { class: 'turn-queue-wrap' }, [
           el('div', { class: 'turn-queue-label' }, [
             el('span', { text: 'Turn Order' }),
-            el('span', { text: state.clues.length + ' / ' + state.clueOrder.length + ' done' }),
+            el('span', { text: submittedIds.length + ' / ' + state.clueOrder.length + ' done' }),
+          ]),
+          el('div', { class: 'turn-queue' }, items),
+        ]);
+      } else {
+        const activeList = state.players.filter((p) => !state.eliminatedIds.includes(p.id));
+        const items = activeList.map((p) => {
+          const isDone = submittedIds.includes(p.id);
+          return el(
+            'div',
+            { class: 'turn-step' + (isDone ? ' done' : '') },
+            [
+              el(
+                'span',
+                { class: 'turn-step-num' },
+                isDone
+                  ? [svgIcon('check', { class: 'g-icon xs', palette: 'emerald' })]
+                  : [el('span', { class: 'status-dot turn' })]
+              ),
+              renderProfileChip(p.id, { size: 'sm', avatar: false }),
+            ]
+          );
+        });
+
+        queueWrap = el('div', { class: 'turn-queue-wrap' }, [
+          el('div', { class: 'turn-queue-label' }, [
+            el('span', { text: 'Submissions (Everyone at once)' }),
+            el('span', { text: submittedIds.length + ' / ' + activeList.length + ' ready' }),
           ]),
           el('div', { class: 'turn-queue' }, items),
         ]);
       }
 
-      // Unified Side-by-Side Workspace: 3x3 Arena + Sequential Clue Turn ALWAYS visible together!
+      // Unified Side-by-Side Workspace: 3x3 Arena + Clue Card ALWAYS visible together!
       nodes.push(
         el('div', { class: 'clue-workspace' }, [
           renderWordBoard(state, false),
-          el('div', { class: arenaClass }, [heroHead, progressBar, actionBody, queueWrap]),
+          el('div', { class: arenaClass }, [heroHead, progressBar, chameleonHintBox, actionBody, queueWrap]),
         ])
       );
-      nodes.push(
-        el('div', { class: 'card' }, [
-          el('div', { class: 'card-title' }, [
-            el('span', { class: 'card-title-left' }, [
-              svgIcon('chat', { class: 'g-icon sm', palette: 'blue' }),
-              'Submitted Clues',
+
+      // Clue feed below: in Classic, Agents see live feed while Chameleon sees ONLY their single peek!
+      if (isChameleonClassic) {
+        nodes.push(
+          el('div', { class: 'card' }, [
+            el('div', { class: 'card-title' }, [
+              el('span', { class: 'card-title-left' }, [
+                svgIcon('lock', { class: 'g-icon sm', palette: 'amber' }),
+                'Other Agents Clues Hidden',
+              ]),
+              el('span', { class: 'badge warn', text: '1-Hint Peek Only' }),
             ]),
-            el('span', { class: 'badge', text: state.clues.length + '/' + state.clueOrder.length }),
-          ]),
-          renderClueList(state),
-        ])
-      );
+            el('p', {
+              class: 'subtext',
+              text: 'As the Chameleon, you only receive 1 random Agent hint during the clue phase. All clues reveal once Discussion begins.',
+            }),
+          ])
+        );
+      } else {
+        const feedList = state.mode === 'classic' ? snapshot.agentClueFeed : state.clues;
+        nodes.push(
+          el('div', { class: 'card' }, [
+            el('div', { class: 'card-title' }, [
+              el('span', { class: 'card-title-left' }, [
+                svgIcon('chat', { class: 'g-icon sm', palette: 'blue' }),
+                state.mode === 'classic' ? 'Live Agent Clue Feed' : 'Submitted Clues',
+              ]),
+              el('span', { class: 'badge', text: submittedIds.length + '/' + state.clueOrder.length }),
+            ]),
+            renderClueList(state, feedList),
+          ])
+        );
+      }
       return nodes;
     }
 
@@ -1517,7 +1577,12 @@
         (state ? state.players : []).map((p) => {
           const isTurn = state && state.phase === 'CLUE_TURNS' && state.currentClueUserId === p.id;
           const isElim = state && state.eliminatedIds.includes(p.id);
-          const hasClue = state && state.phase === 'CLUE_TURNS' && state.clues.some((c) => c.userId === p.id);
+          const hasClue =
+            state &&
+            state.phase === 'CLUE_TURNS' &&
+            (Array.isArray(state.submittedClueIds)
+              ? state.submittedClueIds.includes(p.id)
+              : state.clues.some((c) => c.userId === p.id));
           const delta = state && state.scoreDeltas ? state.scoreDeltas[p.id] : 0;
           return el(
             'div',

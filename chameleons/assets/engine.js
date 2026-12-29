@@ -17,6 +17,7 @@
     STATE: 'STATE',
     REVEAL: 'REVEAL',
     CLUE_PEEK: 'CLUE_PEEK',
+    CLUE_FEED: 'CLUE_FEED',
     ACTION_SETTINGS: 'ACTION_SETTINGS',
     ACTION_READY: 'ACTION_READY',
     ACTION_CLUE: 'ACTION_CLUE',
@@ -37,7 +38,6 @@
     votingSeconds: 30,
     enabledCategories: [], // empty = all
     // Classic
-    turnBasedClues: true,
     cluePeek: true,
     // Girgit
     girgitCount: 1,
@@ -72,6 +72,7 @@
     let state = null;
     let myReveal = null;
     let cluePeek = null;
+    let agentClueFeed = [];
     let girgitChat = [];
     let ownerConnected = true;
 
@@ -103,6 +104,7 @@
         currentClueIndex: 0,
         currentClueUserId: null,
         clues: [], // { userId, text, ts, reactions: [{ userId, type }] }
+        submittedClueIds: [], // public boolean indicator for Classic simultaneous clues
         votes: [], // { voterId, targetId }
         readyIds: [],
         discussionReadyIds: [],
@@ -143,6 +145,7 @@
           state,
           myReveal,
           cluePeek,
+          agentClueFeed,
           girgitChat,
           ownerConnected,
         });
@@ -180,10 +183,22 @@
       }
     }
 
+    function sanitizeStateForBroadcast() {
+      if (!state) return null;
+      // Classic simultaneous clue security: never leak clue text to the Chameleon during CLUE_TURNS!
+      if (state.mode === 'classic' && state.phase === 'CLUE_TURNS') {
+        return {
+          ...state,
+          clues: [],
+        };
+      }
+      return state;
+    }
+
     function broadcastState() {
       if (!transport.isOwner() || !state) return;
-      const payload = { type: MSG.STATE, state };
-      transport.broadcastTcp(payload);
+      const publicState = sanitizeStateForBroadcast();
+      transport.broadcastTcp({ type: MSG.STATE, state: publicState });
       notify();
     }
 
@@ -234,16 +249,34 @@
       notify();
     }
 
+    function sendClueFeedToAgents(entry) {
+      if (!transport.isOwner() || !state || state.mode !== 'classic') return;
+      const myId = transport.getMe().id;
+      const agentIds = state.players
+        .map((p) => p.id)
+        .filter((id) => id !== secrets.chameleonId);
+      if (agentIds.includes(myId)) {
+        agentClueFeed.push(entry);
+      }
+      const remoteAgents = agentIds.filter((id) => id !== myId);
+      if (remoteAgents.length > 0) {
+        transport.sendTcp(remoteAgents, { type: MSG.CLUE_FEED, entry });
+      }
+    }
+
     function sendPeekIfReady(clueText, fromId) {
       if (
         state.mode !== 'classic' ||
         !state.settings.cluePeek ||
         secrets.peekSent ||
         !secrets.chameleonId ||
+        fromId === secrets.chameleonId ||
         fromId !== secrets.peekTargetId
       ) {
         return;
       }
+      // Don't send peek if the Chameleon already submitted their clue
+      if (state.clues.some((c) => c.userId === secrets.chameleonId)) return;
       secrets.peekSent = true;
       const peek = { fromId, text: clueText, round: state.round };
       if (secrets.chameleonId === transport.getMe().id) {
@@ -318,7 +351,6 @@
           Words.CATEGORY_NAMES.includes(c)
         );
       }
-      if (patch.turnBasedClues !== undefined) s.turnBasedClues = Boolean(patch.turnBasedClues);
       if (patch.cluePeek !== undefined) s.cluePeek = Boolean(patch.cluePeek);
       if (patch.girgitCount !== undefined) {
         const maxG = maxGirgitsFor(Math.max(3, state.players.length));
@@ -376,6 +408,7 @@
       const category = Words.pickCategory(state.settings.enabledCategories);
       state.category = category;
       state.clues = [];
+      state.submittedClueIds = [];
       state.votes = [];
       state.readyIds = [];
       state.discussionReadyIds = [];
@@ -392,6 +425,7 @@
       state.chameleonGuessCorrect = null;
       state.scoreDeltas = {};
       cluePeek = null;
+      agentClueFeed = [];
       secrets.peekSent = false;
 
       const order = Words.shuffle(active.map((p) => p.id));
@@ -470,12 +504,26 @@
       clearTimer();
       state.phase = 'CLUE_TURNS';
       state.currentClueIndex = 0;
-      const sequential = state.mode === 'girgit' || state.settings.turnBasedClues;
+      const sequential = state.mode === 'girgit';
       state.currentClueUserId = sequential ? state.clueOrder[0] || null : null;
+      state.submittedClueIds = [];
+      agentClueFeed = [];
       scheduleDeadline(state.settings.clueTimerSeconds, () => {
-        if (state.mode === 'girgit' || state.settings.turnBasedClues) {
+        if (state.mode === 'girgit') {
           advanceClueTurn(true);
         } else {
+          // Auto-fill any timed-out players before moving to Discussion
+          onlineAlivePlayers().forEach((p) => {
+            if (!state.clues.some((c) => c.userId === p.id)) {
+              state.clues.push({
+                userId: p.id,
+                text: 'Timed out',
+                ts: Date.now(),
+                reactions: [],
+                skipped: true,
+              });
+            }
+          });
           enterDiscussion();
         }
       });
@@ -517,7 +565,7 @@
       const text = sanitizeClue(rawText);
       if (!text) return;
 
-      const sequential = state.mode === 'girgit' || state.settings.turnBasedClues;
+      const sequential = state.mode === 'girgit';
       if (sequential && state.currentClueUserId !== fromId) return;
       if (state.clues.some((c) => c.userId === fromId)) return;
 
@@ -546,12 +594,17 @@
         return;
       }
 
-      state.clues.push({ userId: fromId, text, ts: Date.now(), reactions: [] });
-      sendPeekIfReady(text, fromId);
+      const entry = { userId: fromId, text, ts: Date.now(), reactions: [] };
+      state.clues.push(entry);
+      if (!state.submittedClueIds.includes(fromId)) {
+        state.submittedClueIds.push(fromId);
+      }
 
       if (sequential) {
         advanceClueTurn(false);
       } else {
+        sendPeekIfReady(text, fromId);
+        sendClueFeedToAgents(entry);
         const activeIds = onlineAlivePlayers().map((p) => p.id);
         if (activeIds.every((id) => state.clues.some((c) => c.userId === id))) {
           enterDiscussion();
@@ -927,6 +980,7 @@
       state.category = null;
       state.boardWords = [];
       state.clues = [];
+      state.submittedClueIds = [];
       state.votes = [];
       state.eliminatedIds = [];
       state.revealedImpostorIds = [];
@@ -937,6 +991,7 @@
       state.deadlineTs = null;
       myReveal = null;
       cluePeek = null;
+      agentClueFeed = [];
       girgitChat = [];
       secrets = {
         secretWord: null,
@@ -964,11 +1019,18 @@
         switch (data.type) {
           case MSG.SYNC_REQUEST:
             if (state) {
-              transport.sendTcp(fromId, { type: MSG.STATE, state });
+              transport.sendTcp(fromId, { type: MSG.STATE, state: sanitizeStateForBroadcast() });
               const inCurrentRound =
                 state.clueOrder.includes(fromId) || secrets.girgitIds.includes(fromId);
               if (state.phase !== 'LOBBY' && state.phase !== 'GAME_OVER' && inCurrentRound) {
                 sendPrivateRevealToPlayer(fromId);
+                if (state.mode === 'classic' && state.phase === 'CLUE_TURNS') {
+                  if (fromId !== secrets.chameleonId && agentClueFeed.length > 0) {
+                    agentClueFeed.forEach((entry) => {
+                      transport.sendTcp(fromId, { type: MSG.CLUE_FEED, entry });
+                    });
+                  }
+                }
               }
             }
             break;
@@ -1017,15 +1079,27 @@
           if (!fromIsOwner || !data.state) return;
           if (state && data.state.round !== state.round) {
             cluePeek = null;
+            agentClueFeed = [];
+          }
+          if (data.state.phase === 'ROLE_REVEAL' && (!state || state.phase !== 'ROLE_REVEAL')) {
+            agentClueFeed = [];
           }
           if (data.state.phase === 'LOBBY') {
             myReveal = null;
             cluePeek = null;
+            agentClueFeed = [];
             girgitChat = [];
           }
           state = data.state;
           ownerConnected = true;
           notify();
+          break;
+        case MSG.CLUE_FEED:
+          if (!fromIsOwner || !data.entry) return;
+          if (!agentClueFeed.some((c) => c.userId === data.entry.userId)) {
+            agentClueFeed.push(data.entry);
+            notify();
+          }
           break;
         case MSG.REVEAL:
           if (!fromIsOwner || !data.reveal) return;
@@ -1114,7 +1188,7 @@
       submitVote: (targetId) => dispatch(MSG.ACTION_VOTE, { targetId }),
       submitGuess: (guess) => dispatch(MSG.ACTION_GUESS, { guess }),
       sendGirgitChat: (text) => dispatch(MSG.CHAT_GIRGIT_SEND, { text }),
-      getSnapshot: () => ({ state, myReveal, cluePeek, girgitChat, ownerConnected }),
+      getSnapshot: () => ({ state, myReveal, cluePeek, agentClueFeed, girgitChat, ownerConnected }),
       destroy: clearTimer,
     };
   }

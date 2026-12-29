@@ -6,6 +6,9 @@ These rules apply **strictly** to everything inside `free4talk/` and to the publ
 
 ## 1. Visual & UI Design Rules
 
+- **Classic Chameleon uses simultaneous clues + 1 private Agent peek:**
+  - All players submit clues at the same time during the clue timer window (never turn-by-turn).
+  - Public `STATE` must **never** leak clue text during Classic `CLUE_TURNS` — send live `CLUE_FEED` strictly to Agents and a single `CLUE_PEEK` hint from one random Agent strictly to the Chameleon. Full clue text becomes public when `DISCUSSION` starts.
 - **No "Room Chat" inside the Free4Talk app.** Free4Talk already provides a built-in default room chat sidebar — do **not** duplicate it inside the game iframe.
   - Exception: **Encrypted Girgit Chat** (Modern Girgit aware impostors only) is allowed because Free4Talk has no private faction channel.
 - **Brand icon must match the main `chameleons` favicon exactly** (`client/public/favicon.svg`, mirrored in `free4talk/assets/favicon.svg` and rendered to exact 48×48 PNG `free4talk/icon.png`).
