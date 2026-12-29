@@ -734,71 +734,141 @@
     // STEP 1: ONLY two large side-by-side edition visual cards
     if (lobbyStep === 'picker') {
       return [
-        el('div', { class: 'edition-showcase' }, [
-          el(
-            'button',
-            {
-              type: 'button',
-              class: 'edition-hero classic' + (!owner && s.mode === 'classic' ? ' host-pick' : ''),
-              onClick: () => openEdition('classic'),
-            },
-            [
-              el('div', { class: 'edition-hero-top' }, [
-                !owner && s.mode === 'classic'
-                  ? el('span', { class: 'badge accent', text: 'Host Pick' })
-                  : el('span', { class: 'badge', text: 'Tabletop' }),
+        el('div', { class: 'picker-canvas' }, [
+          el('div', { class: 'picker-ambient', 'aria-hidden': 'true' }),
+          el('div', { class: 'picker-intro' }, [
+            el('div', { class: 'picker-eyebrow' }, [
+              svgIcon('sparkles', { class: 'g-icon xs', palette: 'emerald' }),
+              el('span', { text: 'Social Deduction  ·  Voice Rooms' }),
+            ]),
+            el('h1', { class: 'picker-headline', text: 'Pick Your Edition' }),
+            el('p', {
+              class: 'picker-subline',
+              text: 'One hidden impostor. One round of clues. Bluff your way through the debate.',
+            }),
+          ]),
+          el('div', { class: 'edition-showcase' }, [
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 'edition-hero classic' + (!owner && s.mode === 'classic' ? ' host-pick' : ''),
+                onClick: () => openEdition('classic'),
+              },
+              [
+                el('div', { class: 'edition-hero-top' }, [
+                  el('span', { class: 'edition-num', text: 'EDITION 01' }),
+                  !owner && s.mode === 'classic'
+                    ? el('span', { class: 'badge accent', text: 'Host Pick' })
+                    : el('span', { class: 'badge accent', text: 'Tabletop' }),
+                ]),
+                el('div', { class: 'edition-hero-art-wrap' }, [
+                  el('div', { class: 'edition-art-ring classic', 'aria-hidden': 'true' }),
+                  svgIcon('classicArt', { class: 'edition-hero-art' }),
+                ]),
+                el('div', { class: 'edition-hero-body' }, [
+                  el('div', { class: 'edition-hero-title', text: 'Classic Chameleon' }),
+                  el('div', {
+                    class: 'edition-hero-desc',
+                    text: '3x3 grid arena, simultaneous clues, and 1 random hint peek for the Chameleon.',
+                  }),
+                  el('div', { class: 'edition-tags' }, [
+                    el('span', { class: 'edition-tag', text: '3x3 Grid' }),
+                    el('span', { class: 'edition-tag', text: 'Same Time' }),
+                    el('span', { class: 'edition-tag', text: '1 Chameleon' }),
+                  ]),
+                ]),
+                el('div', { class: 'edition-hero-cta' }, [
+                  el('span', { text: owner ? 'Select & Configure' : 'View Settings' }),
+                  svgIcon('arrowRight', {
+                    class: 'g-icon sm',
+                    palette: [['0%', '#04130b'], ['100%', '#04130b']],
+                  }),
+                ]),
+              ]
+            ),
+            el('div', { class: 'edition-or-badge', 'aria-hidden': 'true', text: 'OR' }),
+            el(
+              'button',
+              {
+                type: 'button',
+                class: 'edition-hero girgit' + (!owner && s.mode === 'girgit' ? ' host-pick' : ''),
+                onClick: () => openEdition('girgit'),
+              },
+              [
+                el('div', { class: 'edition-hero-top' }, [
+                  el('span', { class: 'edition-num girgit', text: 'EDITION 02' }),
+                  !owner && s.mode === 'girgit'
+                    ? el('span', { class: 'badge decoy', text: 'Host Pick' })
+                    : el('span', { class: 'badge decoy', text: 'Decoy' }),
+                ]),
+                el('div', { class: 'edition-hero-art-wrap' }, [
+                  el('div', { class: 'edition-art-ring girgit', 'aria-hidden': 'true' }),
+                  svgIcon('girgitArt', { class: 'edition-hero-art' }),
+                ]),
+                el('div', { class: 'edition-hero-body' }, [
+                  el('div', { class: 'edition-hero-title', text: 'Modern Girgit' }),
+                  el('div', {
+                    class: 'edition-hero-desc',
+                    text: 'No word board — separate secret vs decoy word, 30s turns, and Girgit allies.',
+                  }),
+                  el('div', { class: 'edition-tags girgit' }, [
+                    el('span', { class: 'edition-tag', text: 'Decoy Word' }),
+                    el('span', { class: 'edition-tag', text: '30s Turns' }),
+                    el('span', { class: 'edition-tag', text: 'Multi-Girgit' }),
+                  ]),
+                ]),
+                el('div', { class: 'edition-hero-cta' }, [
+                  el('span', { text: owner ? 'Select & Configure' : 'View Settings' }),
+                  svgIcon('arrowRight', {
+                    class: 'g-icon sm',
+                    palette: [['0%', '#ffffff'], ['100%', '#ffffff']],
+                  }),
+                ]),
+              ]
+            ),
+          ]),
+          el('div', { class: 'picker-steps' }, [
+            el('div', { class: 'picker-step' }, [
+              el('span', { class: 'picker-step-num', text: '01' }),
+              el('div', { class: 'picker-step-text' }, [
+                el('div', { class: 'picker-step-title', text: 'Secret Word' }),
+                el('div', { class: 'picker-step-sub', text: 'Agents match, impostor bluffs' }),
               ]),
-              el('div', { class: 'edition-hero-art-wrap' }, [
-                svgIcon('classicArt', { class: 'edition-hero-art' }),
+            ]),
+            el('span', { class: 'picker-step-sep', 'aria-hidden': 'true' }),
+            el('div', { class: 'picker-step' }, [
+              el('span', { class: 'picker-step-num', text: '02' }),
+              el('div', { class: 'picker-step-text' }, [
+                el('div', { class: 'picker-step-title', text: 'Drop Clues' }),
+                el('div', { class: 'picker-step-sub', text: 'Prove you know without giving it away' }),
               ]),
-              el('div', { class: 'edition-hero-body' }, [
-                el('div', { class: 'edition-hero-title', text: 'Classic Chameleon' }),
-                el('div', {
-                  class: 'edition-hero-desc',
-                  text: '3x3 grid arena, simultaneous clues, and 1 random hint peek for the Chameleon.',
-                }),
+            ]),
+            el('span', { class: 'picker-step-sep', 'aria-hidden': 'true' }),
+            el('div', { class: 'picker-step' }, [
+              el('span', { class: 'picker-step-num', text: '03' }),
+              el('div', { class: 'picker-step-text' }, [
+                el('div', { class: 'picker-step-title', text: 'Debate & Vote' }),
+                el('div', { class: 'picker-step-sub', text: 'Spot the outlier together' }),
               ]),
-              el('div', { class: 'edition-hero-cta' }, [
-                el('span', { text: owner ? 'Select & Configure' : 'View Settings' }),
-                svgIcon('arrowRight', {
-                  class: 'g-icon sm',
-                  palette: [['0%', '#04130b'], ['100%', '#04130b']],
-                }),
-              ]),
-            ]
-          ),
-          el(
-            'button',
-            {
-              type: 'button',
-              class: 'edition-hero girgit' + (!owner && s.mode === 'girgit' ? ' host-pick' : ''),
-              onClick: () => openEdition('girgit'),
-            },
-            [
-              el('div', { class: 'edition-hero-top' }, [
-                !owner && s.mode === 'girgit'
-                  ? el('span', { class: 'badge decoy', text: 'Host Pick' })
-                  : el('span', { class: 'badge decoy', text: 'Decoy' }),
-              ]),
-              el('div', { class: 'edition-hero-art-wrap' }, [
-                svgIcon('girgitArt', { class: 'edition-hero-art' }),
-              ]),
-              el('div', { class: 'edition-hero-body' }, [
-                el('div', { class: 'edition-hero-title', text: 'Modern Girgit' }),
-                el('div', {
-                  class: 'edition-hero-desc',
-                  text: 'No word board — separate secret vs decoy word, 30s turns, and Girgit allies.',
-                }),
-              ]),
-              el('div', { class: 'edition-hero-cta' }, [
-                el('span', { text: owner ? 'Select & Configure' : 'View Settings' }),
-                svgIcon('arrowRight', {
-                  class: 'g-icon sm',
-                  palette: [['0%', '#ffffff'], ['100%', '#ffffff']],
-                }),
-              ]),
-            ]
-          ),
+            ]),
+          ]),
+          el('div', { class: 'picker-meta-row' }, [
+            el('span', { class: 'picker-meta-item' }, [
+              svgIcon('users', { class: 'g-icon xs', palette: 'blue' }),
+              '3+ Players',
+            ]),
+            el('span', { class: 'picker-meta-dot', 'aria-hidden': 'true' }),
+            el('span', { class: 'picker-meta-item' }, [
+              svgIcon('grid', { class: 'g-icon xs', palette: 'emerald' }),
+              catMeta.length + ' Curated Categories',
+            ]),
+            el('span', { class: 'picker-meta-dot', 'aria-hidden': 'true' }),
+            el('span', { class: 'picker-meta-item' }, [
+              svgIcon('shield', { class: 'g-icon xs', palette: 'violet' }),
+              'Instant Voice Play',
+            ]),
+          ]),
         ]),
       ];
     }
