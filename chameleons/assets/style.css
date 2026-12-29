@@ -2969,7 +2969,16 @@ body[data-mode="girgit"] .turn-now-tag {
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  flex: 1;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
+.nav-players-popover .elim-strike-wrap {
+  flex: 1 1 auto;
+}
+
+.vote-btn .elim-strike-wrap {
+  margin-right: auto;
 }
 
 .elim-strike-wrap .profile-chip {
