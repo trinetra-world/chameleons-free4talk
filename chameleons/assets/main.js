@@ -177,6 +177,13 @@
     return wrap;
   }
 
+  // Cross-iframe safe strikethrough wrapper for eliminated players (works over Free4Talk iframes!)
+  function renderEliminatedChip(id, opts) {
+    return el('span', { class: 'elim-strike-wrap' }, [
+      renderProfileChip(id, opts),
+    ]);
+  }
+
   function getMyId() {
     if (previewMode) return 'you';
     return bridge.getMe().id;
@@ -1321,12 +1328,16 @@
               el(
                 'div',
                 { class: 'past-round-pills' },
-                pr.clues.map((c) =>
-                  el('span', { class: 'past-clue-chip' }, [
-                    renderProfileChip(c.userId, { size: 'sm', avatar: false }),
+                pr.clues.map((c) => {
+                  const isOut = state.eliminatedIds.includes(c.userId);
+                  return el('span', { class: 'past-clue-chip' + (isOut ? ' eliminated-out' : '') }, [
+                    isOut
+                      ? renderEliminatedChip(c.userId, { size: 'sm', avatar: false })
+                      : renderProfileChip(c.userId, { size: 'sm', avatar: false }),
+                    isOut ? el('span', { class: 'out-badge-mini', text: 'Out' }) : null,
                     el('span', { class: 'past-clue-word', text: c.text }),
-                  ])
-                )
+                  ]);
+                })
               ),
             ])
           )
@@ -1637,7 +1648,7 @@
         actionBody = el('p', {
           class: 'subtext',
           text: sequential
-            ? 'Study the board and plan your hint while they decide.'
+            ? 'Listen closely and plan your hint while they decide.'
             : 'Anyone can submit at any time before the timer ends.',
         });
       }
@@ -1662,6 +1673,20 @@
               renderProfileChip(uid, { size: 'sm', avatar: false }),
               isCurrent ? el('span', { class: 'turn-now-tag', text: 'Now' }) : null,
             ]
+          );
+        });
+
+        // Keep eliminated players visible with strikethrough + OUT badge
+        const elimList = state.players.filter((p) => state.eliminatedIds.includes(p.id));
+        elimList.forEach((p) => {
+          items.push(
+            el('div', { class: 'turn-step eliminated-out', title: 'Eliminated — skipped this round' }, [
+              el('span', { class: 'turn-step-num out' }, [
+                svgIcon('ghost', { class: 'g-icon xs', palette: 'muted' }),
+              ]),
+              renderEliminatedChip(p.id, { size: 'sm', avatar: false }),
+              el('span', { class: 'out-badge-mini', text: 'Out' }),
+            ])
           );
         });
 
@@ -1806,19 +1831,30 @@
             el(
               'div',
               { class: 'vote-ready-list' },
-              aliveOnline.map((p) => {
-                const isReady = state.discussionReadyIds.includes(p.id);
-                return el(
-                  'div',
-                  { class: 'vote-ready-chip' + (isReady ? ' ready' : '') },
-                  [
-                    renderProfileChip(p.id, { size: 'sm' }),
-                    isReady
-                      ? svgIcon('check', { class: 'g-icon xs', palette: pal })
-                      : el('span', { class: 'vote-wait-dot', title: 'Still discussing' }),
-                  ]
-                );
-              })
+              aliveOnline
+                .map((p) => {
+                  const isReady = state.discussionReadyIds.includes(p.id);
+                  return el(
+                    'div',
+                    { class: 'vote-ready-chip' + (isReady ? ' ready' : '') },
+                    [
+                      renderProfileChip(p.id, { size: 'sm' }),
+                      isReady
+                        ? svgIcon('check', { class: 'g-icon xs', palette: pal })
+                        : el('span', { class: 'vote-wait-dot', title: 'Still discussing' }),
+                    ]
+                  );
+                })
+                .concat(
+                  state.players
+                    .filter((p) => state.eliminatedIds.includes(p.id))
+                    .map((p) =>
+                      el('div', { class: 'vote-ready-chip eliminated-out', title: 'Eliminated' }, [
+                        renderEliminatedChip(p.id, { size: 'sm' }),
+                        el('span', { class: 'out-badge-mini', text: 'Out' }),
+                      ])
+                    )
+                )
             ),
           ]),
         ])
@@ -1844,25 +1880,45 @@
           el(
             'div',
             { class: 'vote-grid' },
-            alive.map((p) => {
-              const selected = myVote && myVote.targetId === p.id;
-              const votesFor = state.votes.filter((v) => v.targetId === p.id).length;
-              return el(
-                'button',
-                {
-                  class: 'vote-btn' + (selected ? ' selected' : ''),
-                  disabled: isElim,
-                  onClick: () => engine.submitVote(p.id),
-                },
-                [
-                  renderProfileChip(p.id, { size: 'sm' }),
-                  el('span', {
-                    class: 'badge ' + (selected ? 'danger' : ''),
-                    text: votesFor > 0 ? votesFor + ' vote' + (votesFor > 1 ? 's' : '') : selected ? 'Picked' : 'Vote',
-                  }),
-                ]
-              );
-            })
+            alive
+              .map((p) => {
+                const selected = myVote && myVote.targetId === p.id;
+                const votesFor = state.votes.filter((v) => v.targetId === p.id).length;
+                return el(
+                  'button',
+                  {
+                    class: 'vote-btn' + (selected ? ' selected' : ''),
+                    disabled: isElim,
+                    onClick: () => engine.submitVote(p.id),
+                  },
+                  [
+                    renderProfileChip(p.id, { size: 'sm' }),
+                    el('span', {
+                      class: 'badge ' + (selected ? 'danger' : ''),
+                      text: votesFor > 0 ? votesFor + ' vote' + (votesFor > 1 ? 's' : '') : selected ? 'Picked' : 'Vote',
+                    }),
+                  ]
+                );
+              })
+              .concat(
+                state.players
+                  .filter((p) => state.eliminatedIds.includes(p.id))
+                  .map((p) =>
+                    el(
+                      'button',
+                      {
+                        type: 'button',
+                        class: 'vote-btn eliminated-out',
+                        disabled: true,
+                        title: 'Already eliminated',
+                      },
+                      [
+                        renderEliminatedChip(p.id, { size: 'sm' }),
+                        el('span', { class: 'out-badge-mini', text: 'Out' }),
+                      ]
+                    )
+                  )
+              )
           ),
           state.mode === 'girgit' && !isElim
             ? el('div', { class: 'row-wrap', style: 'margin-top:9px;' }, [
@@ -2313,7 +2369,9 @@
                         class: 'status-dot' + (!p.online ? ' offline' : isTurn ? ' turn' : ''),
                         title: !p.online ? 'Left app' : isTurn ? 'Active turn' : 'In room',
                       }),
-                      renderProfileChip(p.id, { size: 'sm' }),
+                      isElim
+                        ? renderEliminatedChip(p.id, { size: 'sm' })
+                        : renderProfileChip(p.id, { size: 'sm' }),
                     ]),
                     el('div', { class: 'player-row-right' }, [
                       isKnownAlly ? el('span', { class: 'ally-badge-mini', text: 'Ally' }) : null,
