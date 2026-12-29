@@ -974,27 +974,27 @@ body[data-mode="girgit"] .btn-primary:focus-visible {
 /* ── Step 2: Centered Edition Setup Shell ── */
 .setup-shell {
   width: 100%;
-  max-width: 860px;
+  max-width: 980px;
   margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 4px 2px 8px;
+  gap: 15px;
+  padding: 10px 4px 14px;
 }
 
 .setup-card {
-  padding: 13px 16px;
+  padding: 18px 22px;
 }
 
 .setup-shell .settings-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
 .setup-start-btn {
-  height: 44px;
-  border-radius: 12px;
-  font-size: 14px;
+  height: 50px;
+  border-radius: 13px;
+  font-size: 14.5px;
   letter-spacing: 0.04em;
 }
 
@@ -1002,8 +1002,8 @@ body[data-mode="girgit"] .btn-primary:focus-visible {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
+  gap: 14px;
+  padding: 14px 22px;
 }
 
 .setup-edition-bar.girgit {
@@ -1056,8 +1056,8 @@ body[data-mode="girgit"] .btn-primary:focus-visible {
 }
 
 .setup-edition-art {
-  width: 58px;
-  height: 44px;
+  width: 66px;
+  height: 50px;
   object-fit: contain;
   flex-shrink: 0;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
@@ -1360,18 +1360,18 @@ body[data-mode="girgit"] .dd-option.selected {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 7px;
-  padding-top: 2px;
+  gap: 9px;
+  padding-top: 4px;
 }
 
 .cat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 11px 0 6px;
-  border-radius: 10px;
-  font-size: 12px;
+  gap: 8px;
+  height: 39px;
+  padding: 0 14px 0 7px;
+  border-radius: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   background: rgba(22, 30, 48, 0.86);
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -1385,9 +1385,9 @@ body[data-mode="girgit"] .cat-pill {
 }
 
 .cat-pill-icon {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
