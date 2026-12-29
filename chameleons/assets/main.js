@@ -33,6 +33,7 @@
   };
 
   let openDropdownKey = null;
+  let playersOpen = false;
   let tickTimer = null;
   let lastPhaseSeen = null;
   let lastRenderedPhase = null;
@@ -44,16 +45,24 @@
   let draftGirgitChat = '';
   let draftSettings = {};
 
-  // Close custom dropdowns when clicking outside or pressing Escape
+  // Close custom dropdowns and navbar players popover on outside click or Escape
   document.addEventListener('click', (e) => {
-    if (!openDropdownKey) return;
-    if (e.target && e.target.closest && e.target.closest('.dd-wrap')) return;
-    openDropdownKey = null;
-    render();
+    const t = e.target;
+    let changed = false;
+    if (openDropdownKey && !(t && t.closest && t.closest('.dd-wrap'))) {
+      openDropdownKey = null;
+      changed = true;
+    }
+    if (playersOpen && !(t && t.closest && t.closest('.nav-players-wrap'))) {
+      playersOpen = false;
+      changed = true;
+    }
+    if (changed) render();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && openDropdownKey) {
+    if (e.key === 'Escape' && (openDropdownKey || playersOpen)) {
       openDropdownKey = null;
+      playersOpen = false;
       render();
     }
   });
@@ -499,6 +508,9 @@
           ]
         )
       );
+    }
+    if (state) {
+      right.appendChild(renderNavbarPlayers(state, pal));
     }
     if (previewMode) {
       right.appendChild(el('span', { class: 'badge warn', text: 'Preview' }));
@@ -1820,85 +1832,127 @@
     return nodes;
   }
 
-  // ── Sidebar: Players (and Encrypted Girgit Chat ONLY for aware Girgits) ──
+  // ── Navbar Players Pill + Popover (replaces right sidebar in BOTH editions) ──
 
-  function renderSidebar(state) {
-    const canGirgitChat =
+  function isGirgitFactionActive(state) {
+    return Boolean(
       state &&
       state.mode === 'girgit' &&
       state.settings.girgitAwareness === 'aware' &&
       snapshot.myReveal &&
       snapshot.myReveal.isImpostor &&
-      state.phase !== 'LOBBY';
+      state.phase !== 'LOBBY'
+    );
+  }
 
-    const playersCard = el('div', { class: 'card players-card' + (canGirgitChat ? ' compact' : '') }, [
-      el('div', { class: 'card-title' }, [
-        el('span', { class: 'card-title-left' }, [
-          svgIcon('users', { class: 'g-icon sm', palette: 'blue' }),
-          'Players',
-        ]),
-        el('span', { class: 'badge', text: String(state ? state.players.length : 0) }),
-      ]),
-      el(
-        'div',
-        { class: 'player-list' },
-        (state ? state.players : []).map((p) => {
-          const isTurn = state && state.phase === 'CLUE_TURNS' && state.currentClueUserId === p.id;
-          const isElim = state && state.eliminatedIds.includes(p.id);
-          const myId = getMyId();
-          const allyList =
-            canGirgitChat && snapshot.myReveal && Array.isArray(snapshot.myReveal.allyIds)
-              ? snapshot.myReveal.allyIds
-              : [];
-          const isKnownAlly = p.id !== myId && allyList.includes(p.id);
-          const hasClue =
-            state &&
-            state.phase === 'CLUE_TURNS' &&
-            (Array.isArray(state.submittedClueIds)
-              ? state.submittedClueIds.includes(p.id)
-              : state.clues.some((c) => c.userId === p.id));
-          const delta = state && state.scoreDeltas ? state.scoreDeltas[p.id] : 0;
-          return el(
-            'div',
-            {
-              class:
-                'player-row' +
-                (isTurn ? ' active-turn' : hasClue ? ' submitted' : '') +
-                (isElim ? ' eliminated' : ''),
-            },
-            [
-              el('div', { class: 'player-row-left' }, [
-                el('span', {
-                  class: 'status-dot' + (!p.online ? ' offline' : isTurn ? ' turn' : ''),
-                  title: !p.online ? 'Left app' : isTurn ? 'Active turn' : 'In room',
-                }),
-                renderProfileChip(p.id, { size: 'sm' }),
-              ]),
-              el('div', { class: 'player-row-right' }, [
-                isKnownAlly ? el('span', { class: 'ally-badge-mini', text: 'Ally' }) : null,
-                p.role === 'OWNER' ? svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }) : null,
-                isElim ? el('span', { class: 'out-badge-mini', text: 'Out' }) : null,
-                hasClue ? svgIcon('check', { class: 'g-icon xs', palette: 'emerald' }) : null,
-                delta > 0 ? el('span', { class: 'score-delta', text: '+' + delta }) : null,
-                el('span', { class: 'score-val', text: p.score }),
-              ]),
-            ]
-          );
-        })
-      ),
-      !canGirgitChat
-        ? el('div', {
-            class: 'sidebar-hint',
-            text: 'Use Free4Talk voice and room chat to discuss clues.',
-          })
-        : null,
-    ]);
+  function renderNavbarPlayers(state, pal) {
+    const players = state && Array.isArray(state.players) ? state.players : [];
+    const count = players.length;
+    const canSeeAllies = isGirgitFactionActive(state);
+    const myId = getMyId();
+    const allyList =
+      canSeeAllies && snapshot.myReveal && Array.isArray(snapshot.myReveal.allyIds)
+        ? snapshot.myReveal.allyIds
+        : [];
 
-    if (!canGirgitChat) {
-      return el('aside', { class: 'sidebar' }, [playersCard]);
+    const trigger = el(
+      'button',
+      {
+        type: 'button',
+        class: 'nav-players-btn' + (playersOpen ? ' open' : ''),
+        title: count + ' joined — click to view players',
+        'aria-expanded': playersOpen ? 'true' : 'false',
+        'aria-label': count + ' players joined',
+        onClick: (e) => {
+          e.stopPropagation();
+          openDropdownKey = null;
+          playersOpen = !playersOpen;
+          render();
+        },
+      },
+      [
+        svgIcon('users', { class: 'g-icon sm', palette: playersOpen ? pal : 'blue' }),
+        el('span', { class: 'nav-players-count', text: String(count) }),
+      ]
+    );
+
+    if (!playersOpen) {
+      return el('div', { class: 'nav-players-wrap' }, [trigger]);
     }
 
-    // Encrypted faction-only channel (Modern Girgit aware impostors only)
+    const popover = el(
+      'div',
+      {
+        class: 'nav-players-popover',
+        role: 'dialog',
+        'aria-label': 'Joined players',
+        onClick: (e) => e.stopPropagation(),
+      },
+      [
+        el('div', { class: 'nav-players-pop-head' }, [
+          el('span', { class: 'card-title-left' }, [
+            svgIcon('users', { class: 'g-icon xs', palette: pal }),
+            'Players',
+          ]),
+          el('span', {
+            class: 'badge accent',
+            text: count + ' joined',
+          }),
+        ]),
+        el(
+          'div',
+          { class: 'player-list nav-players-pop-list' },
+          players.length === 0
+            ? el('div', { class: 'empty-note', text: 'No players yet.' })
+            : players.map((p) => {
+                const isTurn = state.phase === 'CLUE_TURNS' && state.currentClueUserId === p.id;
+                const isElim = state.eliminatedIds.includes(p.id);
+                const isKnownAlly = p.id !== myId && allyList.includes(p.id);
+                const hasClue =
+                  state.phase === 'CLUE_TURNS' &&
+                  (Array.isArray(state.submittedClueIds)
+                    ? state.submittedClueIds.includes(p.id)
+                    : state.clues.some((c) => c.userId === p.id));
+                const delta = state.scoreDeltas ? state.scoreDeltas[p.id] : 0;
+                return el(
+                  'div',
+                  {
+                    class:
+                      'player-row' +
+                      (isTurn ? ' active-turn' : hasClue ? ' submitted' : '') +
+                      (isElim ? ' eliminated' : ''),
+                  },
+                  [
+                    el('div', { class: 'player-row-left' }, [
+                      el('span', {
+                        class: 'status-dot' + (!p.online ? ' offline' : isTurn ? ' turn' : ''),
+                        title: !p.online ? 'Left app' : isTurn ? 'Active turn' : 'In room',
+                      }),
+                      renderProfileChip(p.id, { size: 'sm' }),
+                    ]),
+                    el('div', { class: 'player-row-right' }, [
+                      isKnownAlly ? el('span', { class: 'ally-badge-mini', text: 'Ally' }) : null,
+                      p.role === 'OWNER' ? svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }) : null,
+                      isElim ? el('span', { class: 'out-badge-mini', text: 'Out' }) : null,
+                      hasClue ? svgIcon('check', { class: 'g-icon xs', palette: 'emerald' }) : null,
+                      delta > 0 ? el('span', { class: 'score-delta', text: '+' + delta }) : null,
+                      el('span', { class: 'score-val', text: p.score }),
+                    ]),
+                  ]
+                );
+              })
+        ),
+      ]
+    );
+
+    return el('div', { class: 'nav-players-wrap' }, [trigger, popover]);
+  }
+
+  // ── Encrypted Girgit Faction Chat (in-stage only, never a right sidebar) ──
+
+  function renderGirgitFactionPanel(state) {
+    if (!isGirgitFactionActive(state)) return null;
+
     const chatMessages = el(
       'div',
       { class: 'chat-messages' },
@@ -1917,7 +1971,7 @@
           )
     );
 
-    const girgitPanel = el('div', { class: 'chat-panel' }, [
+    return el('div', { class: 'chat-panel stage-faction-chat' }, [
       el('div', { class: 'chat-header-girgit' }, [
         el('span', { class: 'card-title-left' }, [
           svgIcon('lock', { class: 'g-icon xs', palette: 'crimson' }),
@@ -1957,8 +2011,6 @@
         ]
       ),
     ]);
-
-    return el('aside', { class: 'sidebar' }, [playersCard, girgitPanel]);
   }
 
   function renderStandaloneGate() {
@@ -2058,19 +2110,17 @@
 
     const stageContent =
       state.phase === 'LOBBY' ? renderLobby(state) : renderActiveStage(state);
+    const factionChat = renderGirgitFactionPanel(state);
+    const stageNodes = Array.isArray(stageContent) ? stageContent.slice() : [stageContent];
+    if (factionChat) stageNodes.push(factionChat);
 
     const stageEl = el(
       'main',
       { class: 'stage' + (phaseChanged ? ' phase-enter' : '') },
-      stageContent
+      stageNodes
     );
 
-    frag.appendChild(
-      el('div', { class: 'main-layout' }, [
-        stageEl,
-        renderSidebar(state),
-      ])
-    );
+    frag.appendChild(el('div', { class: 'main-layout' }, [stageEl]));
 
     appRoot.replaceChildren(frag);
 

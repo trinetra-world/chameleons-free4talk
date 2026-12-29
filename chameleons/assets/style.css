@@ -243,6 +243,8 @@ body[data-mode="girgit"] .app-shell {
 /* ── Pinned Holographic Topbar (matches GameUI.tsx) ── */
 .topbar {
   flex: 0 0 auto;
+  position: relative;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -444,6 +446,92 @@ body[data-mode="girgit"] .topbar {
   transform: scale(0.95);
 }
 
+/* ── Navbar Players Count Pill & Popover (BOTH editions) ── */
+.nav-players-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-players-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.nav-players-btn:hover {
+  background: var(--surface-3);
+  border-color: var(--accent-border);
+}
+
+.nav-players-btn.open {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.nav-players-btn:active {
+  transform: scale(0.96);
+}
+
+.nav-players-count {
+  color: #f8fafc;
+  letter-spacing: 0.01em;
+}
+
+.nav-players-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 278px;
+  max-width: calc(100vw - 24px);
+  background: #0c1322;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body[data-mode="girgit"] .nav-players-popover {
+  background: #121624;
+  border-color: rgba(129, 140, 248, 0.36);
+}
+
+.nav-players-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+
+.nav-players-pop-list {
+  max-height: min(300px, 55vh);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
 /* ── Badges ── */
 .badge {
   display: inline-flex;
@@ -491,41 +579,28 @@ body[data-mode="girgit"] .badge.accent { color: #a5b4fc; }
   color: #a5b4fc;
 }
 
-/* ── Main Split Layout ── */
+/* ── Full-Width Single-Column Stage (no right sidebar in BOTH editions) ── */
 .main-layout {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 248px;
-  gap: 12px;
-  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
 }
 
 .stage {
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding-right: 3px;
-}
-
-.sidebar {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding-right: 2px;
 }
 
 @media (max-width: 700px) {
   .main-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 8px;
     padding: 8px;
-  }
-  .sidebar {
-    max-height: 190px;
   }
   .holo-strip {
     display: none;
@@ -2667,6 +2742,10 @@ body[data-mode="girgit"] .chat-header-girgit {
   box-shadow: 0 0 14px rgba(16, 185, 129, 0.18);
 }
 
+body[data-mode="girgit"] .player-row.active-turn {
+  box-shadow: 0 0 14px rgba(99, 102, 241, 0.22);
+}
+
 .player-row.submitted {
   border-color: rgba(52, 211, 153, 0.32);
   background: rgba(6, 78, 59, 0.22);
@@ -2788,6 +2867,12 @@ body[data-mode="girgit"] .score-val { color: #a5b4fc; }
   border-radius: var(--radius);
   backdrop-filter: blur(12px);
   overflow: hidden;
+}
+
+.chat-panel.stage-faction-chat {
+  flex: 0 0 auto;
+  min-height: 156px;
+  max-height: 220px;
 }
 
 .chat-header-girgit {
