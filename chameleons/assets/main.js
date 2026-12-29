@@ -34,6 +34,8 @@
   let openDropdownKey = null;
   let tickTimer = null;
   let lastPhaseSeen = null;
+  let lastRenderedPhase = null;
+  let lastRenderedMode = null;
   let lastTickSecond = null;
   let previewMode = false;
   let previewParticipants = [];
@@ -833,12 +835,12 @@
         el('div', { class: 'role-left' }, [
           el('div', { class: 'role-emblem' }, [
             svgIcon(isChamp ? 'chameleon' : 'shield', {
-              class: 'g-icon lg',
+              class: 'g-icon xl',
               palette: isChamp ? 'crimson' : 'emerald',
             }),
           ]),
           el('div', {}, [
-            el('div', { class: 'badge ' + (isChamp ? 'danger' : 'accent'), text: isChamp ? 'You are the Chameleon' : 'Secret Agent' }),
+            el('div', { class: 'role-pill-hero', text: isChamp ? 'THE CHAMELEON' : 'SECRET AGENT' }),
             el('div', {
               class: 'role-word',
               text: isChamp ? 'Blend in. No word given.' : r.word || '—',
@@ -847,7 +849,7 @@
         ]),
         el('div', { class: 'role-meta' }, [
           el('div', { text: 'Category' }),
-          el('strong', { style: 'color:#f8fafc;', text: r.category || state.category || '' }),
+          el('div', { class: 'role-meta-cat', text: r.category || state.category || '' }),
         ]),
       ]);
     }
@@ -858,20 +860,21 @@
       el('div', { class: 'role-left' }, [
         el('div', { class: 'role-emblem' }, [
           svgIcon(showImpostor ? 'flame' : 'eye', {
-            class: 'g-icon lg',
+            class: 'g-icon xl',
             palette: showImpostor ? 'crimson' : 'girgit',
           }),
         ]),
         el('div', {}, [
           el('div', {
-            class: 'badge ' + (showImpostor ? 'danger' : r.blindMode ? 'info' : 'accent'),
-            text: r.blindMode ? 'Your Word (Blind Mode)' : showImpostor ? 'You are a Girgit' : 'Secret Agent',
+            class: 'role-pill-hero' + (r.blindMode ? ' blind' : ''),
+            text: r.blindMode ? 'BLIND MODE' : showImpostor ? 'THE GIRGIT' : 'SECRET AGENT',
           }),
           el('div', { class: 'role-word', text: r.word || '—' }),
         ]),
       ]),
       el('div', { class: 'role-meta' }, [
-        el('div', { text: r.category || state.category || '' }),
+        el('div', { text: 'Category' }),
+        el('div', { class: 'role-meta-cat', text: r.category || state.category || '' }),
         showImpostor && r.allyIds && r.allyIds.length > 1
           ? el('div', { text: r.allyIds.length + ' Girgits — use Girgit Chat' })
           : null,
@@ -942,8 +945,10 @@
       state.clues.map((clue) => {
         const reactions = Array.isArray(clue.reactions) ? clue.reactions : [];
         return el('div', { class: 'clue-item' }, [
-          renderProfileChip(clue.userId, { size: 'sm' }),
-          el('span', { class: 'clue-text', text: clue.text }),
+          el('div', { class: 'clue-item-head' }, [
+            renderProfileChip(clue.userId, { size: 'sm' }),
+          ]),
+          el('div', { class: 'clue-text', text: clue.text }),
           allowReactions
             ? el(
                 'div',
@@ -1555,7 +1560,9 @@
   function render() {
     const state = snapshot.state;
     const mode = state ? state.mode : 'classic';
-    document.body.setAttribute('data-mode', mode);
+    if (document.body.getAttribute('data-mode') !== mode) {
+      document.body.setAttribute('data-mode', mode);
+    }
 
     if (!previewMode && !bridge.inIframe) {
       renderStandaloneGate();
@@ -1581,23 +1588,34 @@
       return;
     }
 
+    // Preserve active input focus, caret position, and stage scroll across updates (no blinking!)
     const activeEl = document.activeElement;
     const wasInput =
       activeEl &&
       activeEl.tagName === 'INPUT' &&
       (activeEl.placeholder || '');
+    const selStart = wasInput ? activeEl.selectionStart : null;
+    const selEnd = wasInput ? activeEl.selectionEnd : null;
+    const prevStage = appRoot.querySelector('.stage');
+    const prevScroll = prevStage ? prevStage.scrollTop : 0;
 
-    appRoot.innerHTML = '';
+    // Only play entrance animation when phase or edition actually changes (eliminates flashing!)
+    const phaseChanged = state.phase !== lastRenderedPhase || mode !== lastRenderedMode;
+    lastRenderedPhase = state.phase;
+    lastRenderedMode = mode;
+
+    const frag = document.createDocumentFragment();
 
     if (bridge.getDisplayMode() === 'MINIMIZED') {
-      appRoot.appendChild(renderMinimized(state));
+      frag.appendChild(renderMinimized(state));
+      appRoot.replaceChildren(frag);
       return;
     }
 
-    appRoot.appendChild(renderTopbar(state));
+    frag.appendChild(renderTopbar(state));
 
     if (!snapshot.ownerConnected && !amIOwner()) {
-      appRoot.appendChild(
+      frag.appendChild(
         el('div', { class: 'owner-alert' }, [
           svgIcon('alert', { class: 'g-icon sm', palette: 'amber' }),
           'Host closed the app. Waiting for them to reopen Chameleons in this room...',
@@ -1608,12 +1626,25 @@
     const stageContent =
       state.phase === 'LOBBY' ? renderLobby(state) : renderActiveStage(state);
 
-    appRoot.appendChild(
+    const stageEl = el(
+      'main',
+      { class: 'stage' + (phaseChanged ? ' phase-enter' : '') },
+      stageContent
+    );
+
+    frag.appendChild(
       el('div', { class: 'main-layout' }, [
-        el('main', { class: 'stage' }, stageContent),
+        stageEl,
         renderSidebar(state),
       ])
     );
+
+    appRoot.replaceChildren(frag);
+
+    // Restore scroll position within same phase so screen never jumps or flashes
+    if (!phaseChanged && prevScroll > 0) {
+      stageEl.scrollTop = prevScroll;
+    }
 
     const chatBox = appRoot.querySelector('.chat-messages');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
@@ -1623,6 +1654,9 @@
       for (let i = 0; i < inputs.length; i++) {
         if (inputs[i].placeholder === wasInput) {
           inputs[i].focus();
+          if (selStart !== null && inputs[i].setSelectionRange) {
+            try { inputs[i].setSelectionRange(selStart, selEnd); } catch (_) {}
+          }
           break;
         }
       }

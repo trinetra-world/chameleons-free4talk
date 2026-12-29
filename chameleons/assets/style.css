@@ -66,10 +66,12 @@ body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-  font-size: 13px;
-  line-height: 1.4;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.48;
+  letter-spacing: 0.005em;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   overflow: hidden;
 }
 
@@ -141,9 +143,13 @@ button:disabled {
   100% { transform: translateX(220%) skewX(-18deg); }
 }
 
-@keyframes cardPop {
-  0% { opacity: 0; transform: perspective(600px) rotateX(12deg) scale(0.95); }
-  100% { opacity: 1; transform: perspective(600px) rotateX(0deg) scale(1); }
+/* Entrance animations ONLY run when JS adds .phase-enter (prevents blinking on rerender) */
+.phase-enter {
+  animation: fadeSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.phase-enter-pop {
+  animation: cardPop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ── App Shell & Atmospheric Backdrop ── */
@@ -304,8 +310,13 @@ body[data-mode="girgit"] .topbar {
   min-width: 0;
 }
 
+@keyframes cardPop {
+  0% { opacity: 0; transform: perspective(600px) rotateX(8deg) scale(0.97); }
+  100% { opacity: 1; transform: perspective(600px) rotateX(0deg) scale(1); }
+}
+
 .brand-name {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 900;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -316,10 +327,10 @@ body[data-mode="girgit"] .topbar {
 }
 
 .brand-meta {
-  font-size: 10px;
-  color: var(--muted);
+  font-size: 11.5px;
+  color: #cbd5e1;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -330,23 +341,23 @@ body[data-mode="girgit"] .topbar {
 .holo-strip {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
 .holo-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   backdrop-filter: blur(8px);
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   border: 1px solid var(--border-strong);
   box-shadow: 0 0 16px rgba(0, 0, 0, 0.28);
 }
@@ -440,16 +451,16 @@ body[data-mode="girgit"] .topbar {
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 5px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   border: 1px solid var(--border);
   background: var(--surface-2);
-  color: var(--muted);
+  color: #cbd5e1;
 }
 
 .badge.accent {
@@ -518,24 +529,23 @@ body[data-mode="girgit"] .badge.accent { color: #ffb347; }
   }
 }
 
-/* ── Glass Cards ── */
+/* ── Glass Cards (NO unconditional animation — prevents blinking on state updates) ── */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 13px;
+  padding: 15px 16px;
   backdrop-filter: blur(12px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  animation: fadeSlide 0.25s ease;
 }
 
 .card-title {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 10px;
+  color: #cbd5e1;
+  margin: 0 0 11px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -545,20 +555,21 @@ body[data-mode="girgit"] .badge.accent { color: #ffb347; }
 .card-title-left {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 
 .section-heading {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 900;
-  letter-spacing: 0.02em;
-  margin: 0 0 3px;
+  letter-spacing: 0.01em;
+  margin: 0 0 4px;
 }
 
 .subtext {
-  color: var(--muted);
-  font-size: 12px;
+  color: #cbd5e1;
+  font-size: 13.5px;
   margin: 0;
+  line-height: 1.48;
 }
 
 /* ── Buttons ── */
@@ -567,11 +578,11 @@ body[data-mode="girgit"] .badge.accent { color: #ffb347; }
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 9px 14px;
+  padding: 10px 16px;
   border-radius: 11px;
   font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.03em;
+  font-size: 13.5px;
+  letter-spacing: 0.025em;
   border: 1px solid var(--border-strong);
   background: var(--surface-2);
   color: var(--text);
@@ -715,14 +726,14 @@ body[data-mode="girgit"] .btn-primary {
 
 .mode-card-title {
   font-weight: 900;
-  font-size: 13.5px;
-  letter-spacing: 0.02em;
+  font-size: 15px;
+  letter-spacing: 0.015em;
 }
 
 .mode-card-desc {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.4;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  line-height: 1.45;
 }
 
 /* ── Custom Styled Dropdown Lists (replaces native select) ── */
@@ -740,11 +751,11 @@ body[data-mode="girgit"] .btn-primary {
 }
 
 .field label {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: #cbd5e1;
 }
 
 .dd-wrap {
@@ -892,14 +903,14 @@ body[data-mode="girgit"] .dd-option.selected {
 .cat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
+  gap: 6px;
+  padding: 6px 12px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  background: rgba(30, 41, 59, 0.72);
+  background: rgba(30, 41, 59, 0.78);
   border: 1px solid var(--border);
-  color: var(--muted);
+  color: #cbd5e1;
   transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.1s;
 }
 
@@ -998,74 +1009,139 @@ body[data-mode="girgit"] .dd-option.selected {
 
 .mock-name {
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13.5px;
+  color: #f1f5f9;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 108px;
+  max-width: 120px;
 }
 
-/* ── Role Reveal Hero Card ── */
+.f4t-name-frame {
+  height: 20px;
+  width: 108px;
+  display: block;
+  overflow: hidden;
+}
+
+.f4t-name-frame.sm {
+  height: 18px;
+  width: 90px;
+}
+
+/* ── High-Impact Highlighted Role Banner (Agent vs Chameleon) ── */
 .role-banner {
-  border-radius: 18px;
-  padding: 14px 16px;
-  border: 1px solid var(--accent-border);
+  border-radius: 20px;
+  padding: 16px 20px;
+  border: 2px solid rgba(52, 211, 153, 0.65);
   background:
-    radial-gradient(ellipse at right top, rgba(16, 185, 129, 0.2), transparent 65%),
-    linear-gradient(135deg, rgba(6, 78, 59, 0.36), rgba(15, 23, 42, 0.94));
+    radial-gradient(ellipse at 92% 15%, rgba(16, 185, 129, 0.28), transparent 62%),
+    linear-gradient(135deg, rgba(6, 95, 70, 0.45), rgba(15, 23, 42, 0.96));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(167, 243, 208, 0.12);
-  animation: cardPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  gap: 14px;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.42),
+    0 0 28px rgba(16, 185, 129, 0.2),
+    inset 0 1px 0 rgba(167, 243, 208, 0.22);
 }
 
 .role-banner.impostor {
-  border-color: var(--danger-border);
+  border: 2px solid rgba(251, 113, 133, 0.78);
   background:
-    radial-gradient(ellipse at right top, rgba(244, 63, 94, 0.22), transparent 65%),
-    linear-gradient(135deg, rgba(136, 19, 55, 0.4), rgba(15, 23, 42, 0.95));
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 28px rgba(244, 63, 94, 0.16);
+    radial-gradient(ellipse at 92% 15%, rgba(244, 63, 94, 0.34), transparent 62%),
+    linear-gradient(135deg, rgba(159, 18, 57, 0.5), rgba(15, 23, 42, 0.96));
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.45),
+    0 0 32px rgba(244, 63, 94, 0.28),
+    inset 0 1px 0 rgba(254, 205, 211, 0.22);
 }
 
 .role-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 15px;
   min-width: 0;
 }
 
 .role-emblem {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(16, 185, 129, 0.16);
-  border: 1px solid var(--accent-border);
+  background: rgba(16, 185, 129, 0.22);
+  border: 1.5px solid rgba(52, 211, 153, 0.6);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
   flex-shrink: 0;
 }
 
 .role-banner.impostor .role-emblem {
-  background: rgba(244, 63, 94, 0.16);
-  border-color: var(--danger-border);
+  background: rgba(244, 63, 94, 0.22);
+  border-color: rgba(251, 113, 133, 0.7);
+  box-shadow: 0 0 20px rgba(244, 63, 94, 0.3);
+}
+
+.role-pill-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(110, 231, 183, 0.55);
+  color: #a7f3d0;
+}
+
+.role-banner.impostor .role-pill-hero {
+  background: rgba(244, 63, 94, 0.25);
+  border-color: rgba(253, 164, 175, 0.65);
+  color: #fecdd3;
+}
+
+.role-pill-hero.blind {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(147, 197, 253, 0.55);
+  color: #bfdbfe;
 }
 
 .role-word {
-  font-size: 22px;
+  font-size: clamp(22px, 3vw, 30px);
   font-weight: 900;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.025em;
   line-height: 1.15;
-  margin-top: 3px;
+  margin-top: 6px;
+  background: linear-gradient(90deg, #ffffff 0%, #6ee7b7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.role-banner.impostor .role-word {
+  background: linear-gradient(90deg, #ffffff 0%, #fda4af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .role-meta {
   text-align: right;
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 12.5px;
+  color: #cbd5e1;
   flex-shrink: 0;
+}
+
+.role-meta-cat {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+  margin-top: 2px;
 }
 
 @media (max-width: 460px) {
@@ -1073,27 +1149,26 @@ body[data-mode="girgit"] .dd-option.selected {
   .role-meta { text-align: left; }
 }
 
-/* ── Classic 3×3 Grid Arena (matches GameUI.tsx + AnimatedWordCard.tsx) ── */
+/* ── Classic 3×3 Grid Arena (NO unconditional animation — prevents blinking) ── */
 .board-arena {
   position: relative;
   border-radius: 22px;
-  padding: 13px;
+  padding: 15px;
   background:
-    radial-gradient(ellipse at center, rgba(59, 130, 246, 0.1), transparent 72%),
+    radial-gradient(ellipse at center, rgba(59, 130, 246, 0.12), transparent 72%),
     rgba(15, 23, 42, 0.92);
-  border: 1.5px solid rgba(71, 85, 105, 0.62);
+  border: 1.5px solid rgba(71, 85, 105, 0.65);
   box-shadow:
     0 18px 42px rgba(0, 0, 0, 0.55),
     inset 0 0 24px rgba(59, 130, 246, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
   overflow: hidden;
-  animation: fadeSlide 0.28s ease;
 }
 
 .word-board {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 
 .word-board.girgit {
@@ -1106,27 +1181,28 @@ body[data-mode="girgit"] .dd-option.selected {
 
 .word-cell {
   position: relative;
-  min-height: 64px;
-  padding: 12px 8px;
+  min-height: 76px;
+  padding: 14px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
   text-align: center;
-  border-radius: 14px;
+  border-radius: 15px;
   background:
-    linear-gradient(165deg, rgba(51, 65, 85, 0.42), rgba(15, 23, 42, 0.94));
-  border: 1px solid rgba(100, 116, 139, 0.42);
-  color: #e2e8f0;
+    linear-gradient(165deg, rgba(51, 65, 85, 0.48), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(100, 116, 139, 0.46);
+  color: #f1f5f9;
   font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.06em;
+  font-size: clamp(14px, 1.9vw, 17px);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   word-break: break-word;
   overflow: hidden;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s, box-shadow 0.18s;
 }
 
 .word-cell::after {
@@ -1228,41 +1304,64 @@ body[data-mode="girgit"] .target-tag {
   border: 1px solid rgba(251, 191, 36, 0.4);
 }
 
-/* ── Clues List ── */
+/* ── Compact Responsive Clues Grid (utilizes space cleanly!) ── */
 .clue-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 9px;
 }
 
 .clue-item {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 11px;
-  border-radius: 11px;
-  background: rgba(30, 41, 59, 0.65);
-  border: 1px solid var(--border);
-  transition: border-color 0.15s;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: linear-gradient(165deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.15s, transform 0.15s;
 }
 
 .clue-item:hover {
-  border-color: var(--border-strong);
+  border-color: var(--accent-border);
+  transform: translateY(-1px);
+}
+
+.clue-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .clue-text {
+  display: block;
+  text-align: center;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.3);
   font-weight: 900;
-  font-size: 13px;
+  font-size: 16.5px;
   letter-spacing: 0.03em;
-  color: #6ee7b7;
+  color: #a7f3d0;
+  word-break: break-word;
 }
-body[data-mode="girgit"] .clue-text { color: #ffb347; }
+
+body[data-mode="girgit"] .clue-text {
+  background: rgba(255, 107, 53, 0.14);
+  border-color: rgba(255, 140, 80, 0.36);
+  color: #fed7aa;
+}
 
 .clue-reactions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -1270,13 +1369,13 @@ body[data-mode="girgit"] .clue-text { color: #ffb347; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   border: 1px solid var(--border);
-  color: var(--muted);
+  color: #cbd5e1;
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -1327,10 +1426,10 @@ body[data-mode="girgit"] .clue-text { color: #ffb347; }
   flex: 1;
 }
 
-/* ── Reveal / Game Over Podium ── */
+/* ── Reveal / Game Over Podium (NO unconditional animation) ── */
 .reveal-box {
   border-radius: 18px;
-  padding: 16px;
+  padding: 18px;
   background:
     radial-gradient(ellipse at top right, rgba(16, 185, 129, 0.18), transparent 60%),
     linear-gradient(160deg, rgba(15, 23, 42, 0.94), rgba(6, 11, 18, 0.96));
@@ -1338,8 +1437,7 @@ body[data-mode="girgit"] .clue-text { color: #ffb347; }
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  animation: cardPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  gap: 12px;
 }
 
 .reveal-box.impostor-win {
