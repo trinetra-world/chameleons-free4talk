@@ -11,7 +11,7 @@
   // Each category has curated words AND semantic clusters (words inside a cluster are strongly related).
   const CATEGORIES = {
     'Coffee & Drinks': {
-      emoji: '☕',
+      icon: 'coffee',
       clusters: [
         ['Espresso', 'Americano', 'Ristretto', 'Macchiato'],
         ['Latte', 'Cappuccino', 'Flatwhite', 'Mocha'],
@@ -21,7 +21,7 @@
       ],
     },
     'Animals': {
-      emoji: '🐾',
+      icon: 'paw',
       clusters: [
         ['Tiger', 'Lion', 'Leopard', 'Cheetah'],
         ['Wolf', 'Fox', 'Coyote', 'Jackal'],
@@ -32,7 +32,7 @@
       ],
     },
     'Food & Cuisine': {
-      emoji: '🍕',
+      icon: 'pizza',
       clusters: [
         ['Pizza', 'Calzone', 'Lasagna', 'Pasta'],
         ['Sushi', 'Ramen', 'Sashimi', 'Udon'],
@@ -43,7 +43,7 @@
       ],
     },
     'Tech & Apps': {
-      emoji: '💻',
+      icon: 'cpu',
       clusters: [
         ['Laptop', 'Desktop', 'Tablet', 'Notebook'],
         ['Router', 'Modem', 'Switch', 'Hotspot'],
@@ -54,7 +54,7 @@
       ],
     },
     'Travel & Places': {
-      emoji: '✈️',
+      icon: 'plane',
       clusters: [
         ['Airport', 'Station', 'Harbor', 'Terminal'],
         ['Hotel', 'Hostel', 'Resort', 'Motel'],
@@ -65,7 +65,7 @@
       ],
     },
     'Sports': {
-      emoji: '🏆',
+      icon: 'trophy',
       clusters: [
         ['Soccer', 'Futsal', 'Rugby', 'Hockey'],
         ['Tennis', 'Badminton', 'Squash', 'PingPong'],
@@ -76,7 +76,7 @@
       ],
     },
     'Movies & Genres': {
-      emoji: '🎬',
+      icon: 'film',
       clusters: [
         ['Thriller', 'Mystery', 'Noir', 'Detective'],
         ['Comedy', 'Parody', 'Sitcom', 'Satire'],
@@ -87,7 +87,7 @@
       ],
     },
     'Everyday Objects': {
-      emoji: '🎒',
+      icon: 'bag',
       clusters: [
         ['Backpack', 'Suitcase', 'Duffel', 'Satchel'],
         ['Watch', 'Clock', 'Timer', 'Compass'],
@@ -98,7 +98,7 @@
       ],
     },
     'Nature & Weather': {
-      emoji: '🌦️',
+      icon: 'cloud',
       clusters: [
         ['Storm', 'Thunder', 'Lightning', 'Hurricane'],
         ['Rainbow', 'Aurora', 'Sunset', 'Eclipse'],
@@ -109,7 +109,7 @@
       ],
     },
     'Space & Science': {
-      emoji: '🚀',
+      icon: 'rocket',
       clusters: [
         ['Planet', 'Moon', 'Asteroid', 'Comet'],
         ['Galaxy', 'Nebula', 'Pulsar', 'Quasar'],
@@ -120,7 +120,7 @@
       ],
     },
     'Marvel': {
-      emoji: '🦸',
+      icon: 'bolt',
       clusters: [
         ['Thor', 'Loki', 'Hela', 'Surtur'],
         ['Wolverine', 'Sabretooth', 'Cyclops', 'Magneto'],
@@ -131,7 +131,7 @@
       ],
     },
     'Music': {
-      emoji: '🎵',
+      icon: 'music',
       clusters: [
         ['Guitar', 'Ukulele', 'Banjo', 'Violin'],
         ['Piano', 'Keyboard', 'Organ', 'Synth'],
@@ -148,7 +148,7 @@
   function getCategoryMeta() {
     return CATEGORY_NAMES.map((name) => ({
       name,
-      emoji: CATEGORIES[name].emoji,
+      icon: CATEGORIES[name].icon,
       count: flattenCategory(name).length,
     }));
   }

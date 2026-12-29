@@ -1,10 +1,11 @@
 /**
- * main.js — Free4Talk UI controller for Chameleons & Modern Girgit.
+ * main.js — Free4Talk UI controller for Chameleons & Modern Girgit (v2).
  *
- * Best practices enforced:
+ * Strictly follows free4talk/RULES.md:
+ * - ZERO emojis anywhere — every icon uses high-gradient SVGs from ChameleonIcons
  * - Zero raw innerHTML interpolation (XSS-safe DOM builder)
  * - Every participant name & avatar rendered via Free4Talk's external-app-client.html iframe
- * - Iframe nodes cached by type+id+size so timers never reload/flicker profile iframes
+ * - Iframe nodes cached by type+id+size so timers never flicker
  * - Audio strictly muted when DISPLAY_MODE === 'MINIMIZED'
  * - Graceful owner-disconnect overlay
  * - Safe Solo Preview mode ONLY when opened directly outside an iframe
@@ -13,6 +14,7 @@
   'use strict';
 
   const SDK = window.Free4TalkSDK;
+  const Icons = window.ChameleonIcons;
   const AudioFX = window.ChameleonAudio;
   const Words = window.ChameleonWords;
   const EngineMod = window.ChameleonEngine;
@@ -41,21 +43,25 @@
   let draftGuess = '';
 
   const MOCK_NAMES = {
-    'you': 'You (Host)',
+    you: 'You (Host)',
     'bot-1': 'Maya',
     'bot-2': 'Leo',
     'bot-3': 'Zara',
   };
   const MOCK_COLORS = {
-    'you': '#2dd4bf',
+    you: '#2dd4bf',
     'bot-1': '#fb923c',
     'bot-2': '#60a5fa',
     'bot-3': '#c084fc',
   };
   const BOT_CLUES = ['Wild', 'Classic', 'Bold', 'Bright', 'Fast', 'Deep', 'Sharp', 'Warm'];
 
-  // Profile iframe cache so timer re-renders never flicker Free4Talk iframes
+  // Profile iframe cache so state transitions avoid unnecessary allocations
   const profileCache = new Map();
+
+  function svgIcon(name, opts) {
+    return Icons.icon(name, opts);
+  }
 
   function getProfileIframe(type, id, size) {
     const key = type + ':' + id + ':' + (size || 'sm');
@@ -126,7 +132,6 @@
   function renderProfileChip(id, opts) {
     const size = (opts && opts.size) || 'sm';
     const showAvatar = !opts || opts.avatar !== false;
-    const isMe = id === getMyId();
     const wrap = el('span', { class: 'profile-chip' });
 
     if (previewMode) {
@@ -140,7 +145,7 @@
           })
         );
       }
-      wrap.appendChild(el('span', { class: 'mock-name', text: isMe ? label : label }));
+      wrap.appendChild(el('span', { class: 'mock-name', text: label }));
       return wrap;
     }
 
@@ -176,7 +181,7 @@
       case 'chameleon_caught':
         return 'Agents caught the Chameleon!';
       case 'chameleon_caught_but_guessed':
-        return 'Chameleon was caught but guessed the secret word!';
+        return 'Chameleon was caught, but guessed the secret word!';
       case 'chameleon_escaped':
         return 'An innocent Agent was voted out — Chameleon escapes!';
       case 'tie_chameleon_escaped':
@@ -197,7 +202,7 @@
   }
 
   function phaseLabel(state) {
-    if (!state) return 'Waiting';
+    if (!state) return 'Connecting';
     switch (state.phase) {
       case 'LOBBY': return 'Lobby';
       case 'ROLE_REVEAL': return 'Role Reveal';
@@ -212,7 +217,11 @@
     }
   }
 
-  // ── Audio & Timer Effects ───────────────────────────────────────────────
+  function activePalette(state) {
+    return state && state.mode === 'girgit' ? 'girgit' : 'emerald';
+  }
+
+  // ── Audio & Timer Ticker ────────────────────────────────────────────────
 
   function handlePhaseSound(state) {
     if (!state || state.phase === lastPhaseSeen) return;
@@ -245,9 +254,10 @@
         lastTickSecond = left;
         AudioFX.tick();
       }
-      // Update timer pill text directly without full DOM thrash
+      document.querySelectorAll('[data-timer-text]').forEach((node) => {
+        node.textContent = formatTimer(left);
+      });
       document.querySelectorAll('[data-timer-pill]').forEach((node) => {
-        node.textContent = '⏱ ' + formatTimer(left);
         node.classList.toggle('urgent', left > 0 && left <= 10);
       });
     }, 500);
@@ -338,52 +348,94 @@
     ensureTicker();
   }
 
-  // ── UI Sections ─────────────────────────────────────────────────────────
+  // ── Shared Topbar & Minimized View ──────────────────────────────────────
 
   function renderTopbar(state) {
     const mode = state ? state.mode : 'classic';
-    const isMin = bridge.getDisplayMode() === 'MINIMIZED';
+    const pal = activePalette(state);
     const timeLeft = getTimeLeft();
+    const r = snapshot.myReveal;
+
+    const holoStrip = el('div', { class: 'holo-strip' });
+    if (state && state.phase !== 'LOBBY' && state.category) {
+      holoStrip.appendChild(
+        el('div', { class: 'holo-pill blue' }, [
+          el('span', { class: 'k', text: 'Category' }),
+          el('span', { class: 'dot' }),
+          el('span', { class: 'v', text: state.category }),
+        ])
+      );
+    }
+    if (state && r && state.phase !== 'LOBBY' && state.phase !== 'GAME_OVER') {
+      if (state.mode === 'classic' && r.isImpostor) {
+        holoStrip.appendChild(
+          el('div', { class: 'holo-pill crimson' }, [
+            el('span', { class: 'k', text: 'Role' }),
+            el('span', { class: 'dot' }),
+            el('span', { class: 'v', text: 'Chameleon' }),
+          ])
+        );
+      } else if (r.word) {
+        holoStrip.appendChild(
+          el('div', { class: 'holo-pill emerald' }, [
+            el('span', { class: 'k', text: state.mode === 'classic' ? 'Target' : 'Word' }),
+            el('span', { class: 'dot' }),
+            el('span', { class: 'v', text: r.word }),
+          ])
+        );
+      }
+    }
 
     const right = el('div', { class: 'topbar-right' });
-    if (state && state.deadlineTs && !isMin) {
+    if (state && state.deadlineTs) {
       right.appendChild(
-        el('span', {
-          class: 'timer-pill' + (timeLeft <= 10 && timeLeft > 0 ? ' urgent' : ''),
-          'data-timer-pill': '1',
-          text: '⏱ ' + formatTimer(timeLeft),
-        })
+        el(
+          'div',
+          {
+            class: 'timer-card' + (timeLeft <= 10 && timeLeft > 0 ? ' urgent' : ''),
+            'data-timer-pill': '1',
+          },
+          [
+            svgIcon('clock', { class: 'g-icon sm', palette: timeLeft <= 10 && timeLeft > 0 ? 'crimson' : 'blue' }),
+            el('span', { 'data-timer-text': '1', text: formatTimer(timeLeft) }),
+          ]
+        )
       );
     }
     if (previewMode) {
       right.appendChild(el('span', { class: 'badge warn', text: 'Preview' }));
     }
     right.appendChild(
-      el('button', {
-        class: 'icon-btn',
-        title: AudioFX.isUserMuted() ? 'Unmute sounds' : 'Mute sounds',
-        text: AudioFX.isUserMuted() ? '🔇' : '🔊',
-        onClick: () => {
-          AudioFX.toggleUserMute();
-          render();
+      el(
+        'button',
+        {
+          class: 'icon-btn',
+          title: AudioFX.isUserMuted() ? 'Unmute sounds' : 'Mute sounds',
+          onClick: () => {
+            AudioFX.toggleUserMute();
+            render();
+          },
         },
-      })
+        [svgIcon(AudioFX.isUserMuted() ? 'soundOff' : 'soundOn', { class: 'g-icon sm', palette: AudioFX.isUserMuted() ? 'crimson' : pal })]
+      )
     );
 
     return el('header', { class: 'topbar' }, [
       el('div', { class: 'brand' }, [
-        el('img', { src: './icon.png', alt: 'Chameleons', width: 26, height: 26 }),
+        el('div', { class: 'brand-mark' }, [
+          svgIcon('chameleon', { class: 'g-icon md', palette: pal }),
+        ]),
         el('div', { class: 'brand-text' }, [
           el('div', { class: 'brand-name', text: mode === 'girgit' ? 'MODERN GIRGIT' : 'CHAMELEONS' }),
           el('div', { class: 'brand-meta' }, [
             el('span', { text: phaseLabel(state) }),
             state && state.round > 0
-              ? el('span', { text: '• Round ' + state.round + '/' + state.totalRounds })
+              ? el('span', { text: '/ Round ' + state.round + ' of ' + state.totalRounds })
               : null,
-            state && state.category ? el('span', { text: '• ' + state.category }) : null,
           ]),
         ]),
       ]),
+      holoStrip.childNodes.length ? holoStrip : null,
       right,
     ]);
   }
@@ -391,32 +443,47 @@
   function renderMinimized(state) {
     const timeLeft = getTimeLeft();
     const myTurn = state && state.currentClueUserId === getMyId();
+    const pal = activePalette(state);
     return el('div', { class: 'minimized-shell' }, [
       el('div', { class: 'minimized-left' }, [
-        el('img', { src: './icon.png', alt: 'Chameleons', width: 28, height: 28 }),
+        el('div', { class: 'brand-mark' }, [
+          svgIcon('chameleon', { class: 'g-icon md', palette: pal }),
+        ]),
         el('div', {}, [
           el('div', { class: 'brand-name', text: state && state.mode === 'girgit' ? 'MODERN GIRGIT' : 'CHAMELEONS' }),
           el('div', {
             class: 'subtext',
-            text: myTurn ? 'Your turn to give a clue!' : phaseLabel(state) + ' (Audio muted)',
+            text: myTurn ? 'Your turn to give a clue' : phaseLabel(state) + ' (Audio muted)',
           }),
         ]),
       ]),
       state && state.deadlineTs
-        ? el('span', {
-            class: 'timer-pill' + (timeLeft <= 10 ? ' urgent' : ''),
-            'data-timer-pill': '1',
-            text: '⏱ ' + formatTimer(timeLeft),
-          })
-        : el('span', { class: 'badge', text: 'Muted' }),
+        ? el(
+            'div',
+            {
+              class: 'timer-card' + (timeLeft <= 10 ? ' urgent' : ''),
+              'data-timer-pill': '1',
+            },
+            [
+              svgIcon('clock', { class: 'g-icon sm', palette: timeLeft <= 10 ? 'crimson' : 'blue' }),
+              el('span', { 'data-timer-text': '1', text: formatTimer(timeLeft) }),
+            ]
+          )
+        : el('span', { class: 'badge' }, [
+            svgIcon('soundOff', { class: 'g-icon xs', palette: 'muted' }),
+            'Muted',
+          ]),
     ]);
   }
+
+  // ── Lobby (Classic & Girgit Edition Picker with Gradient SVGs) ──────────
 
   function renderLobby(state) {
     const s = state.settings;
     const owner = amIOwner();
     const maxG = EngineMod.maxGirgitsFor(Math.max(3, state.players.length));
     const catMeta = Words.getCategoryMeta();
+    const pal = activePalette(state);
 
     const modeGrid = el('div', { class: 'mode-grid' }, [
       el(
@@ -427,20 +494,32 @@
           onClick: () => engine.updateSettings({ mode: 'classic' }),
         },
         [
-          el('div', { class: 'mode-card-title', text: '🦎 Classic Chameleon' }),
-          el('div', { class: 'mode-card-desc', text: '3×3 board · 1 blind impostor · Clue peek · Last-chance guess' }),
+          svgIcon('classicArt', { class: 'mode-art' }),
+          el('div', { class: 'mode-card-head' }, [
+            el('div', { class: 'mode-card-title', text: 'Classic Chameleon' }),
+            s.mode === 'classic'
+              ? el('span', { class: 'badge accent', text: 'Selected' })
+              : el('span', { class: 'badge', text: 'Tabletop' }),
+          ]),
+          el('div', { class: 'mode-card-desc', text: '3x3 grid arena, 1 blind impostor, asymmetric clue peek, last-chance guess.' }),
         ]
       ),
       el(
         'button',
         {
-          class: 'mode-card' + (s.mode === 'girgit' ? ' active' : ''),
+          class: 'mode-card girgit' + (s.mode === 'girgit' ? ' active' : ''),
           disabled: !owner,
           onClick: () => engine.updateSettings({ mode: 'girgit' }),
         },
         [
-          el('div', { class: 'mode-card-title', text: '🔥 Modern Girgit' }),
-          el('div', { class: 'mode-card-desc', text: 'Decoy words · Multi-Girgit chat · Reactions · Instant win' }),
+          svgIcon('girgitArt', { class: 'mode-art' }),
+          el('div', { class: 'mode-card-head' }, [
+            el('div', { class: 'mode-card-title', text: 'Modern Girgit' }),
+            s.mode === 'girgit'
+              ? el('span', { class: 'badge accent', text: 'Selected' })
+              : el('span', { class: 'badge warn', text: 'Decoy' }),
+          ]),
+          el('div', { class: 'mode-card-desc', text: 'Decoy words, multi-Girgit chat, clue reactions, instant win & revote.' }),
         ]
       ),
     ]);
@@ -590,17 +669,23 @@
       { class: 'cat-pills' },
       catMeta.map((c) => {
         const active = s.enabledCategories.includes(c.name);
-        return el('button', {
-          class: 'cat-pill' + (active ? ' active' : ''),
-          disabled: !owner,
-          text: c.emoji + ' ' + c.name,
-          onClick: () => {
-            const set = new Set(s.enabledCategories);
-            if (set.has(c.name)) set.delete(c.name);
-            else set.add(c.name);
-            engine.updateSettings({ enabledCategories: Array.from(set) });
+        return el(
+          'button',
+          {
+            class: 'cat-pill' + (active ? ' active' : ''),
+            disabled: !owner,
+            onClick: () => {
+              const set = new Set(s.enabledCategories);
+              if (set.has(c.name)) set.delete(c.name);
+              else set.add(c.name);
+              engine.updateSettings({ enabledCategories: Array.from(set) });
+            },
           },
-        });
+          [
+            svgIcon(c.icon, { class: 'g-icon xs', palette: active ? pal : 'muted' }),
+            c.name,
+          ]
+        );
       })
     );
 
@@ -609,19 +694,30 @@
     return [
       el('div', { class: 'card' }, [
         el('div', { class: 'card-title' }, [
-          el('span', { text: 'Choose Edition' }),
-          el('span', { class: 'badge', text: owner ? 'You are Host' : 'Waiting for Host' }),
+          el('span', { class: 'card-title-left' }, [
+            svgIcon('sparkles', { class: 'g-icon sm', palette: pal }),
+            'Choose Edition',
+          ]),
+          el('span', { class: 'badge ' + (owner ? 'accent' : ''), text: owner ? 'Host Control' : 'Waiting for Host' }),
         ]),
         modeGrid,
       ]),
       el('div', { class: 'card' }, [
-        el('div', { class: 'card-title', text: 'Game Settings' }),
+        el('div', { class: 'card-title' }, [
+          el('span', { class: 'card-title-left' }, [
+            svgIcon('grid', { class: 'g-icon sm', palette: 'blue' }),
+            'Match Settings',
+          ]),
+        ]),
         settingsGrid,
         toggles,
       ]),
       el('div', { class: 'card' }, [
         el('div', { class: 'card-title' }, [
-          el('span', { text: 'Categories' }),
+          el('span', { class: 'card-title-left' }, [
+            svgIcon('target', { class: 'g-icon sm', palette: pal }),
+            'Categories',
+          ]),
           el('span', {
             class: 'subtext',
             text: s.enabledCategories.length === 0 ? 'All 12 active' : s.enabledCategories.length + ' selected',
@@ -630,29 +726,41 @@
         catPills,
       ]),
       owner
-        ? el('button', {
-            class: 'btn btn-primary btn-block',
-            disabled: !canStart,
-            text: canStart
-              ? 'Start Game (' + state.players.length + ' players)'
-              : 'Need at least 3 players in app (' + state.players.length + '/3)',
-            onClick: () => {
-              AudioFX.unlock();
-              engine.startGame();
+        ? el(
+            'button',
+            {
+              class: 'btn btn-primary btn-block',
+              disabled: !canStart,
+              onClick: () => {
+                AudioFX.unlock();
+                engine.startGame();
+              },
             },
-          })
-        : el('div', { class: 'card empty-note', text: 'Waiting for the room OWNER to start the match…' }),
+            [
+              svgIcon('play', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+              canStart
+                ? 'Start Match (' + state.players.length + ' Players)'
+                : 'Need 3+ Players in App (' + state.players.length + '/3)',
+            ]
+          )
+        : el('div', { class: 'card empty-note', text: 'Waiting for the room OWNER to start the match...' }),
     ];
   }
+
+  // ── Role Banner & Board Arena ───────────────────────────────────────────
 
   function renderRoleBanner(state) {
     const r = snapshot.myReveal;
     if (!r) return null;
+
     if (state.eliminatedIds.includes(getMyId())) {
       return el('div', { class: 'role-banner' }, [
-        el('div', {}, [
-          el('div', { class: 'badge', text: 'Ghost Spectator' }),
-          el('div', { class: 'subtext', text: 'You were eliminated this game. Watch and enjoy!' }),
+        el('div', { class: 'role-left' }, [
+          el('div', { class: 'role-emblem' }, [svgIcon('ghost', { class: 'g-icon lg', palette: 'violet' })]),
+          el('div', {}, [
+            el('div', { class: 'badge info', text: 'Ghost Spectator' }),
+            el('div', { class: 'subtext', text: 'Eliminated this match — watch the rest unfold.' }),
+          ]),
         ]),
       ]);
     }
@@ -660,31 +768,50 @@
     if (r.mode === 'classic') {
       const isChamp = Boolean(r.isImpostor);
       return el('div', { class: 'role-banner' + (isChamp ? ' impostor' : '') }, [
-        el('div', {}, [
-          el('div', { class: 'badge ' + (isChamp ? 'danger' : 'accent'), text: isChamp ? 'You are the Chameleon' : 'Secret Agent' }),
-          el('div', {
-            class: 'role-word',
-            text: isChamp ? 'Blend in! No word given.' : r.word || '—',
-          }),
+        el('div', { class: 'role-left' }, [
+          el('div', { class: 'role-emblem' }, [
+            svgIcon(isChamp ? 'chameleon' : 'shield', {
+              class: 'g-icon lg',
+              palette: isChamp ? 'crimson' : 'emerald',
+            }),
+          ]),
+          el('div', {}, [
+            el('div', { class: 'badge ' + (isChamp ? 'danger' : 'accent'), text: isChamp ? 'You are the Chameleon' : 'Secret Agent' }),
+            el('div', {
+              class: 'role-word',
+              text: isChamp ? 'Blend in. No word given.' : r.word || '—',
+            }),
+          ]),
         ]),
-        el('div', { class: 'subtext', text: 'Category: ' + (r.category || state.category) }),
+        el('div', { class: 'role-meta' }, [
+          el('div', { text: 'Category' }),
+          el('strong', { style: 'color:#f8fafc;', text: r.category || state.category || '' }),
+        ]),
       ]);
     }
 
     // Modern Girgit
     const showImpostor = r.isImpostor && !r.blindMode;
     return el('div', { class: 'role-banner' + (showImpostor ? ' impostor' : '') }, [
-      el('div', {}, [
-        el('div', {
-          class: 'badge ' + (showImpostor ? 'danger' : r.blindMode ? 'info' : 'accent'),
-          text: r.blindMode ? 'Your Word (Blind Mode)' : showImpostor ? 'You are a Girgit' : 'Secret Agent',
-        }),
-        el('div', { class: 'role-word', text: r.word || '—' }),
+      el('div', { class: 'role-left' }, [
+        el('div', { class: 'role-emblem' }, [
+          svgIcon(showImpostor ? 'flame' : 'eye', {
+            class: 'g-icon lg',
+            palette: showImpostor ? 'crimson' : 'girgit',
+          }),
+        ]),
+        el('div', {}, [
+          el('div', {
+            class: 'badge ' + (showImpostor ? 'danger' : r.blindMode ? 'info' : 'accent'),
+            text: r.blindMode ? 'Your Word (Blind Mode)' : showImpostor ? 'You are a Girgit' : 'Secret Agent',
+          }),
+          el('div', { class: 'role-word', text: r.word || '—' }),
+        ]),
       ]),
-      el('div', { class: 'subtext' }, [
-        el('div', { text: 'Category: ' + (r.category || state.category) }),
+      el('div', { class: 'role-meta' }, [
+        el('div', { text: r.category || state.category || '' }),
         showImpostor && r.allyIds && r.allyIds.length > 1
-          ? el('div', { text: 'Allies: ' + r.allyIds.length + ' Girgits (check Girgit Chat)' })
+          ? el('div', { text: r.allyIds.length + ' Girgits — use Girgit Chat' })
           : null,
       ]),
     ]);
@@ -695,11 +822,20 @@
     const myWord = snapshot.myReveal && !snapshot.myReveal.isImpostor ? snapshot.myReveal.word : null;
     const girgitMyWord = snapshot.myReveal && state.mode === 'girgit' ? snapshot.myReveal.word : null;
     const highlight = state.mode === 'classic' ? myWord : girgitMyWord;
+    const pal = activePalette(state);
 
-    return el('div', { class: 'card' }, [
+    return el('div', { class: 'board-arena' }, [
       el('div', { class: 'card-title' }, [
-        el('span', { text: (state.category || 'Category') + ' Board' }),
-        guessMode ? el('span', { class: 'badge warn', text: 'Tap a word to guess!' }) : null,
+        el('span', { class: 'card-title-left' }, [
+          svgIcon('grid', { class: 'g-icon sm', palette: guessMode ? 'amber' : 'blue' }),
+          (state.category || 'Category') + (state.mode === 'classic' ? ' — 3x3 Arena' : ' Board'),
+        ]),
+        guessMode
+          ? el('span', { class: 'badge warn' }, [
+              svgIcon('target', { class: 'g-icon xs', palette: 'amber' }),
+              'Tap a word to guess',
+            ])
+          : el('span', { class: 'badge', text: state.boardWords.length + ' words' }),
       ]),
       el(
         'div',
@@ -709,12 +845,18 @@
             state.phase !== 'CHAMELEON_GUESS' &&
             highlight &&
             word.toLowerCase() === highlight.toLowerCase();
-          return el('button', {
-            class: 'word-cell' + (isMine ? ' secret' : '') + (guessMode ? ' guessable' : ''),
-            disabled: !guessMode,
-            text: word,
-            onClick: guessMode ? () => engine.submitGuess(word) : null,
-          });
+          return el(
+            'button',
+            {
+              class: 'word-cell' + (isMine ? ' secret' : '') + (guessMode ? ' guessable' : ''),
+              disabled: !guessMode,
+              onClick: guessMode ? () => engine.submitGuess(word) : null,
+            },
+            [
+              isMine ? el('span', { class: 'target-tag', text: state.mode === 'classic' ? 'Target' : 'Yours' }) : null,
+              word,
+            ]
+          );
         })
       ),
     ]);
@@ -727,9 +869,9 @@
     const myId = getMyId();
     const allowReactions = state.mode === 'girgit' && ['CLUE_TURNS', 'DISCUSSION', 'VOTING'].includes(state.phase);
     const REACT_META = [
-      { type: 'sus', emoji: '👀', label: 'Sus' },
-      { type: 'vague', emoji: '❓', label: 'Vague' },
-      { type: 'agree', emoji: '👍', label: 'Agree' },
+      { type: 'sus', icon: 'reactSus', pal: 'crimson', label: 'Sus' },
+      { type: 'vague', icon: 'reactVague', pal: 'amber', label: 'Vague' },
+      { type: 'agree', icon: 'reactAgree', pal: 'emerald', label: 'Agree' },
     ];
 
     return el(
@@ -747,12 +889,18 @@
                 REACT_META.map((m) => {
                   const count = reactions.filter((r) => r.type === m.type).length;
                   const mine = reactions.some((r) => r.userId === myId && r.type === m.type);
-                  return el('button', {
-                    class: 'react-btn' + (mine ? ' active' : ''),
-                    title: m.label,
-                    text: m.emoji + (count > 0 ? ' ' + count : ''),
-                    onClick: () => engine.reactClue(clue.userId, m.type),
-                  });
+                  return el(
+                    'button',
+                    {
+                      class: 'react-btn' + (mine ? ' active' : ''),
+                      title: m.label,
+                      onClick: () => engine.reactClue(clue.userId, m.type),
+                    },
+                    [
+                      svgIcon(m.icon, { class: 'g-icon xs', palette: mine ? m.pal : 'muted' }),
+                      count > 0 ? String(count) : null,
+                    ]
+                  );
                 })
               )
             : null,
@@ -761,10 +909,13 @@
     );
   }
 
+  // ── Active Phases ───────────────────────────────────────────────────────
+
   function renderActiveStage(state) {
     const myId = getMyId();
     const owner = amIOwner();
     const isElim = state.eliminatedIds.includes(myId);
+    const pal = activePalette(state);
     const nodes = [];
 
     if (state.phase !== 'GAME_OVER') {
@@ -774,9 +925,9 @@
     if (snapshot.cluePeek && state.mode === 'classic' && snapshot.myReveal && snapshot.myReveal.isImpostor) {
       nodes.push(
         el('div', { class: 'peek-box' }, [
-          '👁 Clue Peek: Someone hinted "',
-          el('span', { text: snapshot.cluePeek.text }),
-          '"',
+          svgIcon('eye', { class: 'g-icon md', palette: 'amber' }),
+          'Clue Peek — an Agent hinted',
+          el('span', { class: 'peek-word', text: snapshot.cluePeek.text }),
         ])
       );
     }
@@ -790,27 +941,36 @@
             class: 'subtext',
             text:
               state.mode === 'classic'
-                ? 'Agents know the secret word. The Chameleon must bluff!'
-                : 'Everyone got a word — but Girgits got a close decoy word.',
+                ? 'Agents share the secret Target on the 3x3 board. The Chameleon receives no word and must blend in.'
+                : 'Everyone receives a word, but Girgits secretly hold a close decoy word.',
           }),
-          el('div', { class: 'row-wrap', style: 'margin-top:10px;' }, [
+          el('div', { class: 'row-wrap', style: 'margin-top:11px;' }, [
             !isElim
-              ? el('button', {
-                  class: 'btn btn-primary',
-                  disabled: amReady,
-                  text: amReady ? 'Ready ✓' : "I'm Ready",
-                  onClick: () => {
-                    AudioFX.unlock();
-                    engine.sendReady();
+              ? el(
+                  'button',
+                  {
+                    class: 'btn btn-primary',
+                    disabled: amReady,
+                    onClick: () => {
+                      AudioFX.unlock();
+                      engine.sendReady();
+                    },
                   },
-                })
+                  [
+                    svgIcon('check', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                    amReady ? 'Ready' : "I'm Ready",
+                  ]
+                )
               : null,
             owner
-              ? el('button', {
-                  class: 'btn',
-                  text: 'Start Clues Now',
-                  onClick: () => engine.forceEndPhase(),
-                })
+              ? el(
+                  'button',
+                  { class: 'btn', onClick: () => engine.forceEndPhase() },
+                  [
+                    svgIcon('arrowRight', { class: 'g-icon sm', palette: pal }),
+                    'Start Clues Now',
+                  ]
+                )
               : null,
             el('span', { class: 'badge', text: state.readyIds.length + ' ready' }),
           ]),
@@ -825,57 +985,78 @@
       const already = state.clues.some((c) => c.userId === myId);
       const isMyTurn = !isElim && !already && (!sequential || state.currentClueUserId === myId);
 
-      const inputCard = el('div', { class: 'card' }, [
-        el('div', { class: 'card-title' }, [
-          el('span', { text: sequential ? 'Sequential Clue Turn' : 'Submit Your Clue' }),
-          state.currentClueUserId
-            ? el('span', { class: 'row-wrap' }, [
-                el('span', { text: 'Turn:' }),
-                renderProfileChip(state.currentClueUserId, { size: 'sm', avatar: false }),
-              ])
-            : null,
-        ]),
-        isMyTurn
-          ? el(
-              'form',
-              {
-                class: 'inline-form',
-                onSubmit: (e) => {
-                  e.preventDefault();
-                  const val = draftClue.trim();
-                  if (!val) return;
-                  AudioFX.unlock();
-                  engine.submitClue(val);
-                  draftClue = '';
-                },
-              },
-              [
-                el('input', {
-                  class: 'text-input',
-                  type: 'text',
-                  maxlength: '28',
-                  placeholder: 'One-word clue…',
-                  value: draftClue,
-                  onInput: (e) => {
-                    draftClue = e.target.value;
+      nodes.push(
+        el('div', { class: 'card' }, [
+          el('div', { class: 'card-title' }, [
+            el('span', { class: 'card-title-left' }, [
+              svgIcon('send', { class: 'g-icon sm', palette: pal }),
+              sequential ? 'Sequential Clue Turn' : 'Write Your Clue',
+            ]),
+            state.currentClueUserId
+              ? el('span', { class: 'row-wrap' }, [
+                  el('span', { class: 'subtext', text: 'Turn:' }),
+                  renderProfileChip(state.currentClueUserId, { size: 'sm', avatar: false }),
+                ])
+              : null,
+          ]),
+          isMyTurn
+            ? el(
+                'form',
+                {
+                  class: 'inline-form',
+                  onSubmit: (e) => {
+                    e.preventDefault();
+                    const val = draftClue.trim();
+                    if (!val) return;
+                    AudioFX.unlock();
+                    engine.submitClue(val);
+                    draftClue = '';
                   },
-                }),
-                el('button', { class: 'btn btn-primary', type: 'submit', text: 'Send Clue' }),
-              ]
-            )
-          : el('p', {
-              class: 'subtext',
-              text: isElim
-                ? 'You are spectating this round.'
-                : already
-                ? 'Clue submitted! Waiting for others…'
-                : 'Waiting for the active player to submit a clue…',
-            }),
-      ]);
-
-      nodes.push(inputCard);
+                },
+                [
+                  el('input', {
+                    class: 'text-input',
+                    type: 'text',
+                    maxlength: '28',
+                    placeholder: 'One word or short hint (do not be too obvious)...',
+                    value: draftClue,
+                    onInput: (e) => {
+                      draftClue = e.target.value;
+                    },
+                  }),
+                  el(
+                    'button',
+                    { class: 'btn btn-primary', type: 'submit' },
+                    [
+                      svgIcon('send', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                      'Send',
+                    ]
+                  ),
+                ]
+              )
+            : el('p', {
+                class: 'subtext',
+                text: isElim
+                  ? 'You are spectating this round.'
+                  : already
+                  ? 'Clue submitted — waiting for the remaining players...'
+                  : 'Waiting for the active player to submit their clue...',
+              }),
+        ])
+      );
       nodes.push(renderWordBoard(state, false));
-      nodes.push(el('div', { class: 'card' }, [el('div', { class: 'card-title', text: 'Clues' }), renderClueList(state)]));
+      nodes.push(
+        el('div', { class: 'card' }, [
+          el('div', { class: 'card-title' }, [
+            el('span', { class: 'card-title-left' }, [
+              svgIcon('chat', { class: 'g-icon sm', palette: 'blue' }),
+              'Submitted Clues',
+            ]),
+            el('span', { class: 'badge', text: state.clues.length + '/' + state.clueOrder.length }),
+          ]),
+          renderClueList(state),
+        ])
+      );
       return nodes;
     }
 
@@ -884,25 +1065,40 @@
       nodes.push(
         el('div', { class: 'card' }, [
           el('div', { class: 'card-title' }, [
-            el('span', { text: 'Debate & Compare Clues' }),
-            el('span', { class: 'badge info', text: 'Use voice room + reactions' }),
+            el('span', { class: 'card-title-left' }, [
+              svgIcon('users', { class: 'g-icon sm', palette: 'blue' }),
+              'Discussion Phase',
+            ]),
+            el('span', { class: 'badge info', text: 'Debate clues' }),
           ]),
           renderClueList(state),
-          el('div', { class: 'row-wrap', style: 'margin-top:10px;' }, [
+          el('div', { class: 'row-wrap', style: 'margin-top:12px;' }, [
             !isElim
-              ? el('button', {
-                  class: 'btn',
-                  disabled: amReady,
-                  text: amReady ? 'Ready to Vote ✓' : 'Ready to Vote',
-                  onClick: () => engine.markDiscussionReady(),
-                })
+              ? el(
+                  'button',
+                  {
+                    class: 'btn',
+                    disabled: amReady,
+                    onClick: () => engine.markDiscussionReady(),
+                  },
+                  [
+                    svgIcon('check', { class: 'g-icon sm', palette: pal }),
+                    amReady ? 'Ready to Vote' : 'Ready to Vote',
+                  ]
+                )
               : null,
             !isElim
-              ? el('button', {
-                  class: 'btn btn-primary',
-                  text: 'Call Vote Now',
-                  onClick: () => engine.callVote(),
-                })
+              ? el(
+                  'button',
+                  {
+                    class: 'btn btn-danger',
+                    onClick: () => engine.callVote(),
+                  },
+                  [
+                    svgIcon('alert', { class: 'g-icon sm', palette: [['0%', '#ffe4e6'], ['100%', '#fda4af']] }),
+                    'Call Vote Early',
+                  ]
+                )
               : null,
           ]),
         ])
@@ -917,8 +1113,11 @@
       nodes.push(
         el('div', { class: 'card' }, [
           el('div', { class: 'card-title' }, [
-            el('span', { text: state.isRevote ? 'Sudden-Death Revote (15s)' : 'Vote Out the Impostor' }),
-            el('span', { class: 'badge', text: state.votes.length + '/' + alive.filter((p) => p.online).length + ' voted' }),
+            el('span', { class: 'card-title-left' }, [
+              svgIcon('alert', { class: 'g-icon sm', palette: 'crimson' }),
+              state.isRevote ? 'Sudden-Death Revote (15s)' : 'Vote Out the Impostor',
+            ]),
+            el('span', { class: 'badge danger', text: state.votes.length + '/' + alive.filter((p) => p.online).length + ' voted' }),
           ]),
           el(
             'div',
@@ -935,13 +1134,16 @@
                 },
                 [
                   renderProfileChip(p.id, { size: 'sm' }),
-                  el('span', { class: 'badge', text: votesFor > 0 ? votesFor + ' vote' + (votesFor > 1 ? 's' : '') : selected ? 'Picked' : 'Vote' }),
+                  el('span', {
+                    class: 'badge ' + (selected ? 'danger' : ''),
+                    text: votesFor > 0 ? votesFor + ' vote' + (votesFor > 1 ? 's' : '') : selected ? 'Picked' : 'Vote',
+                  }),
                 ]
               );
             })
           ),
           state.mode === 'girgit' && !isElim
-            ? el('div', { class: 'row-wrap', style: 'margin-top:8px;' }, [
+            ? el('div', { class: 'row-wrap', style: 'margin-top:9px;' }, [
                 el('button', {
                   class: 'btn btn-sm' + (myVote && myVote.targetId === 'skip' ? ' btn-danger' : ''),
                   text: 'Skip Vote',
@@ -950,13 +1152,18 @@
               ])
             : null,
           owner
-            ? el('div', { class: 'row-wrap', style: 'margin-top:8px;' }, [
+            ? el('div', { class: 'row-wrap', style: 'margin-top:9px;' }, [
                 el('button', { class: 'btn btn-sm', text: 'Tally Votes Now', onClick: () => engine.forceEndPhase() }),
               ])
             : null,
         ])
       );
-      nodes.push(el('div', { class: 'card' }, [el('div', { class: 'card-title', text: 'Clues Recap' }), renderClueList(state)]));
+      nodes.push(
+        el('div', { class: 'card' }, [
+          el('div', { class: 'card-title', text: 'Clues Recap' }),
+          renderClueList(state),
+        ])
+      );
       return nodes;
     }
 
@@ -964,12 +1171,15 @@
       const iAmChameleon = snapshot.myReveal && snapshot.myReveal.isImpostor;
       nodes.push(
         el('div', { class: 'reveal-box impostor-win' }, [
-          el('div', { class: 'section-heading', text: 'Chameleon Caught!' }),
+          el('div', { class: 'row-wrap' }, [
+            svgIcon('target', { class: 'g-icon lg', palette: 'amber' }),
+            el('div', { class: 'section-heading', text: 'Chameleon Caught!' }),
+          ]),
           el('p', {
             class: 'subtext',
             text: iAmChameleon
-              ? 'One shot to save yourself — tap the secret word on the board!'
-              : 'The Chameleon has 30 seconds to guess the secret word and steal the round.',
+              ? 'Final chance to steal the round — tap the secret word on the 3x3 arena below!'
+              : 'The Chameleon has 30 seconds to guess the secret word and escape.',
           }),
         ])
       );
@@ -987,7 +1197,13 @@
 
       nodes.push(
         el('div', { class: 'reveal-box' + (state.winner === 'impostors' ? ' impostor-win' : '') }, [
-          el('div', { class: 'section-heading', text: outcomeLabel(state) }),
+          el('div', { class: 'row-wrap' }, [
+            svgIcon(state.winner === 'agents' ? 'shield' : 'chameleon', {
+              class: 'g-icon lg',
+              palette: state.winner === 'agents' ? 'emerald' : 'crimson',
+            }),
+            el('div', { class: 'section-heading', text: outcomeLabel(state) }),
+          ]),
           state.revealedSecretWord
             ? el('div', { class: 'row-wrap' }, [
                 el('span', { class: 'badge accent', text: 'Secret: ' + state.revealedSecretWord }),
@@ -1020,7 +1236,7 @@
                 [
                   el('input', {
                     class: 'text-input',
-                    placeholder: 'Last-chance guess for secret word…',
+                    placeholder: 'Last-chance guess for the secret word...',
                     value: draftGuess,
                     onInput: (e) => { draftGuess = e.target.value; },
                   }),
@@ -1035,11 +1251,14 @@
               )
             : null,
           owner && !canGirgitGuess
-            ? el('button', {
-                class: 'btn btn-primary',
-                text: 'Next Round',
-                onClick: () => engine.nextRound(),
-              })
+            ? el(
+                'button',
+                { class: 'btn btn-primary', onClick: () => engine.nextRound() },
+                [
+                  svgIcon('arrowRight', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                  'Next Round',
+                ]
+              )
             : null,
         ])
       );
@@ -1051,11 +1270,17 @@
       const sorted = state.players.slice().sort((a, b) => b.score - a.score);
       nodes.push(
         el('div', { class: 'reveal-box' + (state.winner === 'impostors' ? ' impostor-win' : '') }, [
-          el('div', {
-            class: 'badge ' + (state.winner === 'agents' ? 'accent' : 'danger'),
-            text: state.winner === 'agents' ? 'Agents Victory' : state.mode === 'girgit' ? 'Girgits Victory' : 'Chameleon Victory',
-          }),
-          el('div', { class: 'section-heading', text: outcomeLabel(state) }),
+          el('div', { class: 'row-wrap' }, [
+            svgIcon('trophy', { class: 'g-icon xl', palette: 'gold' }),
+            el('div', {}, [
+              el('h2', { class: 'game-over-title', text: 'Game Over' }),
+              el('div', {
+                class: 'badge ' + (state.winner === 'agents' ? 'accent' : 'danger'),
+                text: state.winner === 'agents' ? 'Agents Victory' : state.mode === 'girgit' ? 'Girgits Victory' : 'Chameleon Victory',
+              }),
+            ]),
+          ]),
+          el('p', { class: 'subtext', text: outcomeLabel(state) }),
           state.revealedSecretWord
             ? el('div', { class: 'row-wrap' }, [
                 el('span', { class: 'badge accent', text: 'Secret: ' + state.revealedSecretWord }),
@@ -1072,12 +1297,16 @@
             : null,
           el(
             'div',
-            { class: 'player-list', style: 'margin-top:6px;' },
+            { class: 'player-list', style: 'margin-top:4px;' },
             sorted.map((p, idx) =>
               el('div', { class: 'player-row' }, [
                 el('div', { class: 'row-wrap' }, [
-                  el('span', { class: 'badge', text: '#' + (idx + 1) }),
+                  el('span', {
+                    class: 'rank-medal' + (idx === 0 ? ' r1' : idx === 1 ? ' r2' : idx === 2 ? ' r3' : ''),
+                    text: String(idx + 1),
+                  }),
                   renderProfileChip(p.id, { size: 'sm' }),
+                  idx === 0 ? svgIcon('crown', { class: 'g-icon sm', palette: 'gold' }) : null,
                 ]),
                 el('div', { class: 'player-row-right' }, [
                   el('span', { class: 'score-val', text: p.score + ' pts' }),
@@ -1086,12 +1315,15 @@
             )
           ),
           owner
-            ? el('button', {
-                class: 'btn btn-primary btn-block',
-                text: 'Play Again',
-                onClick: () => engine.playAgain(),
-              })
-            : el('div', { class: 'subtext', text: 'Waiting for Host to start a new game…' }),
+            ? el(
+                'button',
+                { class: 'btn btn-primary btn-block', onClick: () => engine.playAgain() },
+                [
+                  svgIcon('refresh', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                  'Play Again',
+                ]
+              )
+            : el('div', { class: 'subtext', text: 'Waiting for Host to start a new game...' }),
         ])
       );
       return nodes;
@@ -1100,7 +1332,10 @@
     return nodes;
   }
 
+  // ── Sidebar: Players & Chat ─────────────────────────────────────────────
+
   function renderSidebar(state) {
+    const pal = activePalette(state);
     const canGirgitChat =
       state &&
       state.mode === 'girgit' &&
@@ -1113,9 +1348,12 @@
       activeChatTab = 'room';
     }
 
-    const playersCard = el('div', { class: 'card', style: 'padding:9px;' }, [
+    const playersCard = el('div', { class: 'card', style: 'padding:10px;' }, [
       el('div', { class: 'card-title' }, [
-        el('span', { text: 'Players (' + (state ? state.players.length : 0) + ')' }),
+        el('span', { class: 'card-title-left' }, [
+          svgIcon('users', { class: 'g-icon sm', palette: 'blue' }),
+          'Players (' + (state ? state.players.length : 0) + ')',
+        ]),
       ]),
       el(
         'div',
@@ -1123,21 +1361,23 @@
         (state ? state.players : []).map((p) => {
           const isTurn = state && state.phase === 'CLUE_TURNS' && state.currentClueUserId === p.id;
           const isElim = state && state.eliminatedIds.includes(p.id);
+          const hasClue = state && state.phase === 'CLUE_TURNS' && state.clues.some((c) => c.userId === p.id);
           const delta = state && state.scoreDeltas ? state.scoreDeltas[p.id] : 0;
           return el(
             'div',
             {
               class:
                 'player-row' +
-                (isTurn ? ' active-turn' : '') +
+                (isTurn ? ' active-turn' : hasClue ? ' submitted' : '') +
                 (isElim ? ' eliminated' : ''),
             },
             [
               renderProfileChip(p.id, { size: 'sm' }),
               el('div', { class: 'player-row-right' }, [
-                p.role === 'OWNER' ? el('span', { class: 'badge accent', text: 'Host' }) : null,
-                isElim ? el('span', { text: '👻' }) : null,
-                !p.online ? el('span', { title: 'Left app', text: '•' }) : null,
+                p.role === 'OWNER' ? svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }) : null,
+                isElim ? svgIcon('ghost', { class: 'g-icon xs', palette: 'violet' }) : null,
+                hasClue ? svgIcon('check', { class: 'g-icon xs', palette: 'emerald' }) : null,
+                !p.online ? el('span', { class: 'offline-dot', title: 'Left app' }) : null,
                 delta > 0 ? el('span', { class: 'score-delta', text: '+' + delta }) : null,
                 el('span', { class: 'score-val', text: p.score }),
               ]),
@@ -1173,23 +1413,29 @@
 
     const chatPanel = el('div', { class: 'chat-panel' }, [
       el('div', { class: 'chat-tabs' }, [
-        el('button', {
-          class: 'chat-tab' + (activeChatTab === 'room' ? ' active' : ''),
-          text: 'Room Chat',
-          onClick: () => {
-            activeChatTab = 'room';
-            render();
+        el(
+          'button',
+          {
+            class: 'chat-tab' + (activeChatTab === 'room' ? ' active' : ''),
+            onClick: () => {
+              activeChatTab = 'room';
+              render();
+            },
           },
-        }),
+          [svgIcon('chat', { class: 'g-icon xs', palette: activeChatTab === 'room' ? pal : 'muted' }), 'Room Chat']
+        ),
         canGirgitChat
-          ? el('button', {
-              class: 'chat-tab girgit-tab' + (activeChatTab === 'girgit' ? ' active' : ''),
-              text: '🔒 Girgit Chat',
-              onClick: () => {
-                activeChatTab = 'girgit';
-                render();
+          ? el(
+              'button',
+              {
+                class: 'chat-tab girgit-tab' + (activeChatTab === 'girgit' ? ' active' : ''),
+                onClick: () => {
+                  activeChatTab = 'girgit';
+                  render();
+                },
               },
-            })
+              [svgIcon('lock', { class: 'g-icon xs', palette: 'crimson' }), 'Girgit Chat']
+            )
           : null,
       ]),
       chatMessages,
@@ -1211,13 +1457,17 @@
             class: 'text-input',
             type: 'text',
             maxlength: '160',
-            placeholder: activeChatTab === 'girgit' ? 'Whisper…' : 'Message…',
+            placeholder: activeChatTab === 'girgit' ? 'Whisper to allies...' : 'Message...',
             value: draftChat,
             onInput: (e) => {
               draftChat = e.target.value;
             },
           }),
-          el('button', { class: 'btn btn-sm', type: 'submit', text: 'Send' }),
+          el(
+            'button',
+            { class: 'btn btn-sm', type: 'submit', title: 'Send message' },
+            [svgIcon('send', { class: 'g-icon xs', palette: pal })]
+          ),
         ]
       ),
     ]);
@@ -1229,18 +1479,26 @@
     appRoot.innerHTML = '';
     appRoot.appendChild(
       el('div', { class: 'boot-screen' }, [
-        el('img', { src: './icon.png', alt: 'Chameleons', width: 48, height: 48, class: 'boot-icon' }),
+        el('div', { class: 'boot-art-wrap' }, [
+          svgIcon('classicArt', { class: 'mode-art' }),
+        ]),
         el('div', { class: 'boot-title', text: 'CHAMELEONS' }),
         el('div', {
           class: 'boot-sub',
-          text: 'Designed to run inside a Free4Talk room iframe. Open it in Free4Talk Developer Mode (?app-store-dev=true), or launch a local preview with bots below.',
+          text: 'Designed for Free4Talk voice rooms. Open inside Free4Talk Developer Mode (?app-store-dev=true), or launch a local preview with bots below.',
         }),
         el('div', { class: 'boot-actions' }, [
-          el('button', {
-            class: 'btn btn-primary',
-            text: 'Launch Solo Preview (with bots)',
-            onClick: () => startSoloPreview(),
-          }),
+          el(
+            'button',
+            {
+              class: 'btn btn-primary',
+              onClick: () => startSoloPreview(),
+            },
+            [
+              svgIcon('play', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+              'Launch Solo Preview',
+            ]
+          ),
         ]),
       ])
     );
@@ -1260,12 +1518,14 @@
       appRoot.innerHTML = '';
       appRoot.appendChild(
         el('div', { class: 'boot-screen' }, [
-          el('img', { src: './icon.png', alt: 'Chameleons', width: 48, height: 48, class: 'boot-icon' }),
+          el('div', { class: 'boot-art-wrap' }, [
+            svgIcon('classicArt', { class: 'mode-art' }),
+          ]),
           el('div', { class: 'boot-title', text: 'CHAMELEONS' }),
           el('div', {
             class: 'boot-sub',
             text: snapshot.ownerConnected
-              ? 'Waiting for the room OWNER to sync the lobby…'
+              ? 'Waiting for the room OWNER to sync the lobby...'
               : 'The room OWNER has left the app. Ask them to reopen Chameleons to continue.',
           }),
         ])
@@ -1273,7 +1533,6 @@
       return;
     }
 
-    // Preserve active input focus value across rerenders
     const activeEl = document.activeElement;
     const wasInput =
       activeEl &&
@@ -1291,10 +1550,10 @@
 
     if (!snapshot.ownerConnected && !amIOwner()) {
       appRoot.appendChild(
-        el('div', {
-          class: 'owner-alert',
-          text: '⚠ Host closed the app. Waiting for them to reopen Chameleons in this room…',
-        })
+        el('div', { class: 'owner-alert' }, [
+          svgIcon('alert', { class: 'g-icon sm', palette: 'amber' }),
+          'Host closed the app. Waiting for them to reopen Chameleons in this room...',
+        ])
       );
     }
 
@@ -1308,11 +1567,9 @@
       ])
     );
 
-    // Keep chat scrolled to latest message
     const chatBox = appRoot.querySelector('.chat-messages');
     if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
 
-    // Restore focus if user was typing
     if (wasInput) {
       const inputs = appRoot.querySelectorAll('input.text-input');
       for (let i = 0; i < inputs.length; i++) {
@@ -1375,6 +1632,5 @@
     render();
   });
 
-  // Notify Free4Talk exactly once after all listeners are attached
   bridge.sendReady();
 })();
