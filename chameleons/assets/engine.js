@@ -362,7 +362,8 @@
           Words.CATEGORY_NAMES.includes(c)
         );
       }
-      if (patch.cluePeek !== undefined) s.cluePeek = Boolean(patch.cluePeek);
+      // Classic Chameleon always grants 1 random Agent hint peek; no lobby toggle.
+      s.cluePeek = true;
       if (patch.girgitCount !== undefined && Number.isFinite(Number(patch.girgitCount))) {
         const maxG = maxGirgitsFor(Math.max(3, state.players.length));
         s.girgitCount = Math.min(maxG, Math.max(1, Math.round(Number(patch.girgitCount))));

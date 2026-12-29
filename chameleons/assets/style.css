@@ -485,6 +485,12 @@ body[data-mode="girgit"] .badge.accent { color: #a5b4fc; }
   color: #fde68a;
 }
 
+.badge.decoy {
+  background: rgba(99, 102, 241, 0.16);
+  border-color: rgba(99, 102, 241, 0.48);
+  color: #a5b4fc;
+}
+
 /* ── Main Split Layout ── */
 .main-layout {
   flex: 1;

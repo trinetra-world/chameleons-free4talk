@@ -734,7 +734,7 @@
             el('div', { class: 'mode-card-title', text: 'Modern Girgit' }),
             s.mode === 'girgit'
               ? el('span', { class: 'badge accent', text: 'Selected' })
-              : el('span', { class: 'badge warn', text: 'Decoy' }),
+              : el('span', { class: 'badge decoy', text: 'Decoy' }),
           ]),
           el('div', { class: 'mode-card-desc', text: 'No word board — separate secret vs decoy word, 30s turns, Girgits see allies.' }),
         ]
@@ -832,21 +832,6 @@
         : null,
     ]);
 
-    const toggles =
-      s.mode === 'classic'
-        ? el('div', { class: 'toggle-row' }, [
-            el('label', { class: 'toggle-label' }, [
-              el('input', {
-                type: 'checkbox',
-                checked: s.cluePeek,
-                disabled: !owner,
-                onChange: (e) => engine.updateSettings({ cluePeek: e.target.checked }),
-              }),
-              'Give Chameleon 1 random Agent hint peek',
-            ]),
-          ])
-        : null;
-
     const catPills = el(
       'div',
       { class: 'cat-pills' },
@@ -893,7 +878,6 @@
           ]),
         ]),
         settingsGrid,
-        toggles,
       ]),
       el('div', { class: 'card' }, [
         el('div', { class: 'card-title' }, [
