@@ -162,15 +162,50 @@
     function syncPlayersFromList(participants) {
       if (!state) return;
       const existing = new Map(state.players.map((p) => [p.id, p]));
-      const next = participants.map((p) => {
+      const seen = new Set();
+      const next = [];
+
+      const safeList = Array.isArray(participants) ? participants : [];
+      safeList.forEach((p) => {
+        if (!p || typeof p.id !== 'string' || !p.id.trim() || seen.has(p.id)) return;
+        seen.add(p.id);
         const prev = existing.get(p.id);
-        return {
+        next.push({
           id: p.id,
-          role: p.role,
+          role: p.role === 'OWNER' ? 'OWNER' : 'GUEST',
           score: prev ? prev.score : 0,
           online: true,
-        };
+        });
       });
+
+      // Always guarantee the room OWNER (host) is included even if PARTICIPANT_LIST omits self
+      const me = transport.getMe ? transport.getMe() : null;
+      if (transport.isOwner() && me && me.id && !seen.has(me.id)) {
+        const prev = existing.get(me.id);
+        seen.add(me.id);
+        next.unshift({
+          id: me.id,
+          role: 'OWNER',
+          score: prev ? prev.score : 0,
+          online: true,
+        });
+      } else if (transport.isOwner() && me && me.id) {
+        const selfEntry = next.find((p) => p.id === me.id);
+        if (selfEntry) selfEntry.role = 'OWNER';
+      }
+
+      const ownerId = transport.getOwnerId ? transport.getOwnerId() : state.ownerId;
+      if (ownerId && !seen.has(ownerId)) {
+        const prev = existing.get(ownerId);
+        seen.add(ownerId);
+        next.unshift({
+          id: ownerId,
+          role: 'OWNER',
+          score: prev ? prev.score : 0,
+          online: true,
+        });
+      }
+
       // Keep offline players who already have score/role during an active match
       if (state.phase !== 'LOBBY') {
         state.players.forEach((prev) => {
@@ -180,7 +215,7 @@
         });
       }
       state.players = next;
-      state.ownerId = transport.getOwnerId ? transport.getOwnerId() : state.ownerId;
+      state.ownerId = ownerId || '';
     }
 
     function pushChat(list, item) {

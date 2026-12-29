@@ -86,46 +86,38 @@
   };
   const BOT_CLUES = ['Wild', 'Classic', 'Bold', 'Bright', 'Fast', 'Deep', 'Sharp', 'Warm'];
 
-  // Profile iframe cache so state transitions avoid unnecessary allocations
-  const profileCache = new Map();
-
   function svgIcon(name, opts) {
     return Icons.icon(name, opts);
   }
 
   function getProfileIframe(type, id, size) {
-    const key = type + ':' + id + ':' + (size || 'sm');
-    if (profileCache.has(key)) return profileCache.get(key).cloneNode(false);
-
-    let iframe;
+    if (!id) return el('span', { class: 'mock-name', text: '?' });
     if (type === 'avatar') {
       const px = size === 'lg' ? '32px' : '24px';
-      iframe = bridge.createProfileIframe(
+      return bridge.createProfileIframe(
         'avatar',
         id,
         { width: px, height: px, overflow: 'hidden' },
         size === 'lg' ? 'f4t-avatar-frame lg' : 'f4t-avatar-frame'
       );
-    } else {
-      const fs = size === 'lg' ? '13px' : '12px';
-      iframe = bridge.createProfileIframe(
-        'name',
-        id,
-        {
-          fontSize: fs,
-          fontWeight: '700',
-          color: '#f8fafc',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          lineHeight: size === 'lg' ? '20px' : '18px',
-          width: '100%',
-        },
-        size === 'lg' ? 'f4t-name-frame' : 'f4t-name-frame sm'
-      );
     }
-    profileCache.set(key, iframe);
-    return iframe.cloneNode(false);
+    const fs = size === 'lg' ? '13px' : '12px';
+    return bridge.createProfileIframe(
+      'name',
+      id,
+      {
+        fontSize: fs,
+        fontWeight: '700',
+        color: '#f8fafc',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        lineHeight: size === 'lg' ? '20px' : '18px',
+        height: size === 'lg' ? '20px' : '18px',
+        width: '100%',
+      },
+      size === 'lg' ? 'f4t-name-frame' : 'f4t-name-frame sm'
+    );
   }
 
   function el(tag, props, children) {
@@ -2020,7 +2012,20 @@
   }
 
   function renderNavbarPlayers(state, pal) {
-    const players = state && Array.isArray(state.players) ? state.players : [];
+    const rawPlayers = state && Array.isArray(state.players) ? state.players : [];
+    const ownerId = (state && state.ownerId) || bridge.getOwnerId() || '';
+    const me = previewMode ? { id: 'you', role: 'OWNER' } : bridge.getMe();
+    const players = rawPlayers.slice();
+    // Ensure the room Host always appears in the list (and first)
+    const ensureHostId = ownerId || (me && me.role === 'OWNER' ? me.id : '');
+    if (ensureHostId && !players.some((p) => p.id === ensureHostId)) {
+      players.unshift({ id: ensureHostId, role: 'OWNER', score: 0, online: true });
+    }
+    players.sort((a, b) => {
+      const aHost = a.role === 'OWNER' || (ensureHostId && a.id === ensureHostId) ? 0 : 1;
+      const bHost = b.role === 'OWNER' || (ensureHostId && b.id === ensureHostId) ? 0 : 1;
+      return aHost - bHost;
+    });
     const count = players.length;
     const canSeeAllies = isGirgitFactionActive(state);
     const myId = getMyId();
@@ -2092,6 +2097,8 @@
                   Array.isArray(state.discussionReadyIds) &&
                   state.discussionReadyIds.includes(p.id);
                 const delta = state.scoreDeltas ? state.scoreDeltas[p.id] : 0;
+                const isHost =
+                  p.role === 'OWNER' || (ensureHostId && p.id === ensureHostId);
                 return el(
                   'div',
                   {
@@ -2110,7 +2117,7 @@
                     ]),
                     el('div', { class: 'player-row-right' }, [
                       isKnownAlly ? el('span', { class: 'ally-badge-mini', text: 'Ally' }) : null,
-                      p.role === 'OWNER'
+                      isHost
                         ? el('span', { class: 'host-badge-mini', title: 'Room Host' }, [
                             svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }),
                             'Host',
@@ -2481,6 +2488,12 @@
   bridge.on('displayMode', (mode) => {
     AudioFX.setMinimized(mode === SDK.DISPLAY_MODE.MINIMIZED);
     render();
+  });
+
+  bridge.on('me', () => {
+    if (bridge.isInitialized()) {
+      engine.handleParticipantsChanged(bridge.getParticipants());
+    }
   });
 
   bridge.on('participantList', (list) => {
