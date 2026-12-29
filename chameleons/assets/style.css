@@ -2543,6 +2543,110 @@ body[data-mode="girgit"] .turn-now-tag {
   color: #94a3b8;
 }
 
+.ready-badge-mini {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #86efac;
+}
+
+body[data-mode="girgit"] .ready-badge-mini {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(165, 180, 252, 0.48);
+  color: #a5b4fc;
+}
+
+/* ── Discussion Ready-to-Vote Roster (BOTH editions, no Call Vote Early) ── */
+.vote-ready-panel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body[data-mode="girgit"] .vote-ready-panel {
+  background: #0d101b;
+  border-color: rgba(165, 180, 252, 0.16);
+}
+
+.vote-ready-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vote-ready-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn.btn-ready-done {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: #86efac;
+  opacity: 0.92;
+  cursor: default;
+}
+
+body[data-mode="girgit"] .btn.btn-ready-done {
+  color: #a5b4fc;
+}
+
+.vote-ready-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.vote-ready-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #94a3b8;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+body[data-mode="girgit"] .vote-ready-chip {
+  background: #171d30;
+  border-color: rgba(165, 180, 252, 0.14);
+}
+
+.vote-ready-chip.ready {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.56);
+  color: #f8fafc;
+}
+
+body[data-mode="girgit"] .vote-ready-chip.ready {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(99, 102, 241, 0.62);
+  color: #f8fafc;
+}
+
+.vote-wait-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.45);
+  flex-shrink: 0;
+}
+
 body[data-mode="girgit"] .board-arena {
   background: #121624;
   border-color: rgba(165, 180, 252, 0.22);

@@ -340,6 +340,15 @@
       if (old) old.remove();
     } else if (state.phase === 'ROLE_REVEAL' || state.phase === 'CLUE_TURNS') {
       AudioFX.ding();
+    } else if (state.phase === 'DISCUSSION') {
+      // Stagger bot "Ready to Vote" clicks so preview shows live who is ready
+      bots.forEach((id, i) => {
+        setTimeout(() => {
+          if (engine && engine.getSnapshot().state && engine.getSnapshot().state.phase === 'DISCUSSION') {
+            engine.handleIncoming(id, { type: EngineMod.MSG.ACTION_DISCUSSION_READY });
+          }
+        }, 1600 + i * 1200);
+      });
     } else if (state.phase === 'VOTING') {
       AudioFX.pop();
     } else if (state.phase === 'ELIMINATION' || state.phase === 'REVEAL') {
@@ -415,6 +424,15 @@
           }, 900 + i * 1100);
         });
       }
+    } else if (state.phase === 'DISCUSSION') {
+      // Stagger bot "Ready to Vote" clicks so preview shows live who is ready
+      bots.forEach((id, i) => {
+        setTimeout(() => {
+          if (engine && engine.getSnapshot().state && engine.getSnapshot().state.phase === 'DISCUSSION') {
+            engine.handleIncoming(id, { type: EngineMod.MSG.ACTION_DISCUSSION_READY });
+          }
+        }, 1600 + i * 1200);
+      });
     } else if (state.phase === 'VOTING') {
       const alive = state.players
         .map((p) => p.id)
@@ -1586,6 +1604,16 @@
 
     if (state.phase === 'DISCUSSION') {
       const amReady = state.discussionReadyIds.includes(myId);
+      const aliveOnline = state.players.filter(
+        (p) => !state.eliminatedIds.includes(p.id) && p.online
+      );
+      const readyCount = aliveOnline.filter((p) =>
+        state.discussionReadyIds.includes(p.id)
+      ).length;
+      const totalAlive = aliveOnline.length;
+      const allWaitLabel =
+        totalAlive > 0 ? readyCount + ' / ' + totalAlive + ' Ready' : '0 Ready';
+
       nodes.push(
         el('div', { class: 'card' }, [
           el('div', { class: 'card-title' }, [
@@ -1596,34 +1624,54 @@
             el('span', { class: 'badge info', text: 'Debate clues' }),
           ]),
           renderClueList(state),
-          el('div', { class: 'row-wrap', style: 'margin-top:12px;' }, [
-            !isElim
-              ? el(
-                  'button',
-                  {
-                    class: 'btn',
-                    disabled: amReady,
-                    onClick: () => engine.markDiscussionReady(),
-                  },
+          el('div', { class: 'vote-ready-panel' }, [
+            el('div', { class: 'vote-ready-head' }, [
+              el('div', { class: 'vote-ready-action' }, [
+                !isElim
+                  ? el(
+                      'button',
+                      {
+                        type: 'button',
+                        class: 'btn ' + (amReady ? 'btn-ready-done' : 'btn-primary'),
+                        disabled: amReady,
+                        onClick: () => engine.markDiscussionReady(),
+                      },
+                      [
+                        svgIcon('check', {
+                          class: 'g-icon sm',
+                          palette: amReady
+                            ? pal
+                            : state.mode === 'girgit'
+                              ? [['0%', '#ffffff'], ['100%', '#e0e7ff']]
+                              : [['0%', '#03150d'], ['100%', '#064e3b']],
+                        }),
+                        amReady ? 'Ready (Waiting for others)' : 'Ready to Vote',
+                      ]
+                    )
+                  : el('span', { class: 'subtext', text: 'Waiting for alive players to vote...' }),
+              ]),
+              el('span', {
+                class: 'badge ' + (readyCount > 0 ? 'accent' : ''),
+                text: allWaitLabel,
+              }),
+            ]),
+            el(
+              'div',
+              { class: 'vote-ready-list' },
+              aliveOnline.map((p) => {
+                const isReady = state.discussionReadyIds.includes(p.id);
+                return el(
+                  'div',
+                  { class: 'vote-ready-chip' + (isReady ? ' ready' : '') },
                   [
-                    svgIcon('check', { class: 'g-icon sm', palette: pal }),
-                    amReady ? 'Ready to Vote' : 'Ready to Vote',
+                    renderProfileChip(p.id, { size: 'sm' }),
+                    isReady
+                      ? svgIcon('check', { class: 'g-icon xs', palette: pal })
+                      : el('span', { class: 'vote-wait-dot', title: 'Still discussing' }),
                   ]
-                )
-              : null,
-            !isElim
-              ? el(
-                  'button',
-                  {
-                    class: 'btn btn-danger',
-                    onClick: () => engine.callVote(),
-                  },
-                  [
-                    svgIcon('alert', { class: 'g-icon sm', palette: [['0%', '#ffe4e6'], ['100%', '#fda4af']] }),
-                    'Call Vote Early',
-                  ]
-                )
-              : null,
+                );
+              })
+            ),
           ]),
         ])
       );
@@ -2016,13 +2064,17 @@
                   (Array.isArray(state.submittedClueIds)
                     ? state.submittedClueIds.includes(p.id)
                     : state.clues.some((c) => c.userId === p.id));
+                const isDiscReady =
+                  state.phase === 'DISCUSSION' &&
+                  Array.isArray(state.discussionReadyIds) &&
+                  state.discussionReadyIds.includes(p.id);
                 const delta = state.scoreDeltas ? state.scoreDeltas[p.id] : 0;
                 return el(
                   'div',
                   {
                     class:
                       'player-row' +
-                      (isTurn ? ' active-turn' : hasClue ? ' submitted' : '') +
+                      (isTurn ? ' active-turn' : hasClue || isDiscReady ? ' submitted' : '') +
                       (isElim ? ' eliminated' : ''),
                   },
                   [
@@ -2037,6 +2089,7 @@
                       isKnownAlly ? el('span', { class: 'ally-badge-mini', text: 'Ally' }) : null,
                       p.role === 'OWNER' ? svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }) : null,
                       isElim ? el('span', { class: 'out-badge-mini', text: 'Out' }) : null,
+                      isDiscReady ? el('span', { class: 'ready-badge-mini', text: 'Ready' }) : null,
                       hasClue ? svgIcon('check', { class: 'g-icon xs', palette: 'emerald' }) : null,
                       delta > 0 ? el('span', { class: 'score-delta', text: '+' + delta }) : null,
                       el('span', { class: 'score-val', text: p.score }),

@@ -23,7 +23,6 @@
     ACTION_CLUE: 'ACTION_CLUE',
     ACTION_REACTION: 'ACTION_REACTION',
     ACTION_DISCUSSION_READY: 'ACTION_DISCUSSION_READY',
-    ACTION_CALL_VOTE: 'ACTION_CALL_VOTE',
     ACTION_VOTE: 'ACTION_VOTE',
     ACTION_GUESS: 'ACTION_GUESS',
     CHAT_GIRGIT: 'CHAT_GIRGIT',
@@ -730,17 +729,11 @@
         state.discussionReadyIds.push(fromId);
       }
       const activeIds = onlineAlivePlayers().map((p) => p.id);
-      if (activeIds.every((id) => state.discussionReadyIds.includes(id))) {
+      if (activeIds.length > 0 && activeIds.every((id) => state.discussionReadyIds.includes(id))) {
         enterVoting(false);
       } else {
         broadcastState();
       }
-    }
-
-    function handleCallVote(fromId) {
-      if (!transport.isOwner() || !state || state.phase !== 'DISCUSSION') return;
-      if (state.eliminatedIds.includes(fromId)) return;
-      enterVoting(false);
     }
 
     function enterVoting(isRevote) {
@@ -1133,9 +1126,6 @@
           case MSG.ACTION_DISCUSSION_READY:
             handleDiscussionReady(fromId);
             break;
-          case MSG.ACTION_CALL_VOTE:
-            handleCallVote(fromId);
-            break;
           case MSG.ACTION_VOTE:
             handleVote(fromId, data.targetId);
             break;
@@ -1272,7 +1262,6 @@
       reactClue: (clueUserId, reactionType) =>
         dispatch(MSG.ACTION_REACTION, { clueUserId, reactionType }),
       markDiscussionReady: () => dispatch(MSG.ACTION_DISCUSSION_READY),
-      callVote: () => dispatch(MSG.ACTION_CALL_VOTE),
       submitVote: (targetId) => dispatch(MSG.ACTION_VOTE, { targetId }),
       submitGuess: (guess) => dispatch(MSG.ACTION_GUESS, { guess }),
       sendGirgitChat: (text) => dispatch(MSG.CHAT_GIRGIT_SEND, { text }),
