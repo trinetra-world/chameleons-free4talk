@@ -260,17 +260,42 @@ body[data-mode="girgit"] .topbar {
   min-width: 0;
 }
 
+/* ── Brand Favicon Mark (exact match to client/public/favicon.svg) ── */
 .brand-mark {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 9px;
-  background: linear-gradient(145deg, rgba(16, 185, 129, 0.2), rgba(15, 23, 42, 0.9));
-  border: 1px solid var(--accent-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 18px var(--accent-glow);
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.25), 0 4px 12px rgba(0, 0, 0, 0.4);
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.brand-mark .brand-favicon {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+.boot-favicon-wrap {
+  width: 78px;
+  height: 78px;
+  border-radius: 20px;
+  padding: 5px;
+  background: linear-gradient(145deg, rgba(45, 212, 191, 0.35), rgba(245, 185, 66, 0.35));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 36px rgba(45, 212, 191, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.boot-favicon-wrap .boot-favicon {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 15px;
 }
 
 .brand-text {
@@ -700,33 +725,152 @@ body[data-mode="girgit"] .btn-primary {
   line-height: 1.4;
 }
 
-/* ── Settings Controls ── */
+/* ── Custom Styled Dropdown Lists (replaces native select) ── */
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  position: relative;
 }
 
 .field label {
   font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.field select,
+.dd-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.dd-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(20, 29, 46, 0.92), rgba(10, 16, 28, 0.95));
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: border-color 0.16s, box-shadow 0.16s, background 0.16s;
+}
+
+body[data-mode="girgit"] .dd-trigger {
+  background: linear-gradient(180deg, rgba(32, 25, 22, 0.95), rgba(16, 13, 11, 0.98));
+}
+
+.dd-trigger:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.12), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.dd-trigger.open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.dd-trigger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.dd-trigger-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-chevron {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dd-trigger.open .dd-chevron {
+  transform: rotate(180deg);
+}
+
+@keyframes ddPop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.dd-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(11, 18, 30, 0.98);
+  border: 1px solid var(--accent-border);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), 0 0 24px rgba(16, 185, 129, 0.12);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 210px;
+  overflow-y: auto;
+  animation: ddPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-mode="girgit"] .dd-menu {
+  background: rgba(20, 16, 14, 0.98);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(255, 107, 53, 0.14);
+}
+
+.dd-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+  text-align: left;
+  transition: background 0.12s, color 0.12s;
+}
+
+.dd-option:hover {
+  background: rgba(51, 65, 85, 0.55);
+  color: #ffffff;
+}
+
+.dd-option.selected {
+  background: var(--accent-soft);
+  color: #a7f3d0;
+  font-weight: 800;
+}
+
+body[data-mode="girgit"] .dd-option.selected {
+  color: #fed7aa;
+}
+
 .text-input {
   width: 100%;
-  padding: 7px 10px;
-  border-radius: 9px;
-  background: rgba(6, 11, 18, 0.8);
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(6, 11, 18, 0.85);
   border: 1px solid var(--border-strong);
   color: var(--text);
   outline: none;
@@ -734,7 +878,6 @@ body[data-mode="girgit"] .btn-primary {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.field select:focus,
 .text-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -1309,16 +1452,105 @@ body[data-mode="girgit"] .score-val { color: #ffb347; }
   background: var(--subtle);
 }
 
+.players-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 11px;
+}
+
+.players-card.compact {
+  flex: 0 0 auto;
+  max-height: 48%;
+}
+
+.players-card .player-list {
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.player-row-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+  flex-shrink: 0;
+}
+
+.status-dot.offline {
+  background: var(--subtle);
+  box-shadow: none;
+}
+
+.status-dot.turn {
+  background: #fbbf24;
+  box-shadow: 0 0 9px rgba(251, 191, 36, 0.9);
+  animation: pulseDot 1.2s ease-in-out infinite;
+}
+
+.sidebar-hint {
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  font-size: 10.5px;
+  color: var(--subtle);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.mini-link-btn {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-2);
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.mini-link-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.card.dd-open-layer {
+  position: relative;
+  z-index: 30;
+  overflow: visible;
+}
+
 .chat-panel {
   flex: 1;
-  min-height: 120px;
+  min-height: 140px;
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--danger-border);
   border-radius: var(--radius);
   backdrop-filter: blur(12px);
   overflow: hidden;
+}
+
+.chat-header-girgit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fda4af;
+  background: var(--danger-soft);
+  border-bottom: 1px solid var(--danger-border);
 }
 
 .chat-tabs {

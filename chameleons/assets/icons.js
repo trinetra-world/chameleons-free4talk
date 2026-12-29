@@ -91,6 +91,50 @@
     const g = uid(name);
 
     switch (name) {
+      case 'faviconMark': {
+        // Exact match of client/public/favicon.svg
+        const fg = uid('fav');
+        return makeSvg(
+          '0 0 64 64',
+          className,
+          [
+            linGrad(fg, [['0%', '#2DD4BF'], ['100%', '#F5B942']]),
+          ],
+          [
+            el('rect', { width: '64', height: '64', rx: '14', fill: '#1D1428' }),
+            el('g', { transform: 'translate(-7.875, -11.5) scale(1.45)' }, [
+              el('path', {
+                d: 'M 46 34 C 46 41 40 46 33 46 C 27 46 22 42 21 36 C 20 30 24 25 30 24 C 35 23 40 25 42 29 C 44 32 43 36 40 37 C 38 38 36 36 37 34 C 37 32 39 32 39 32',
+                fill: 'none',
+                stroke: 'url(#' + fg + ')',
+                'stroke-width': '6.2',
+                'stroke-linecap': 'round',
+              }),
+              el('circle', { cx: '22', cy: '27', r: '13', fill: 'url(#' + fg + ')' }),
+              el('circle', { cx: '18', cy: '24', r: '6.4', fill: '#1D1428' }),
+              el('circle', { cx: '18', cy: '24', r: '4.6', fill: '#C1F11D' }),
+            ]),
+          ]
+        );
+      }
+
+      case 'chevronDown': {
+        return makeSvg(
+          '0 0 24 24',
+          className,
+          [linGrad(g, resolveStops(palette || 'emerald'))],
+          [
+            el('path', {
+              d: 'M6 9l6 6 6-6',
+              stroke: 'url(#' + g + ')',
+              'stroke-width': '2.4',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+            }),
+          ]
+        );
+      }
+
       case 'chameleon': {
         const g1 = uid('ch1');
         const g2 = uid('ch2');

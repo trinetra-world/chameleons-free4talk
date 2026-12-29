@@ -25,7 +25,6 @@
     ACTION_CALL_VOTE: 'ACTION_CALL_VOTE',
     ACTION_VOTE: 'ACTION_VOTE',
     ACTION_GUESS: 'ACTION_GUESS',
-    CHAT_ROOM: 'CHAT_ROOM',
     CHAT_GIRGIT: 'CHAT_GIRGIT',
     CHAT_GIRGIT_SEND: 'CHAT_GIRGIT_SEND',
   };
@@ -73,7 +72,6 @@
     let state = null;
     let myReveal = null;
     let cluePeek = null;
-    let roomChat = [];
     let girgitChat = [];
     let ownerConnected = true;
 
@@ -145,7 +143,6 @@
           state,
           myReveal,
           cluePeek,
-          roomChat,
           girgitChat,
           ownerConnected,
         });
@@ -181,16 +178,6 @@
       if (list.length > MAX_CHAT) {
         list.splice(0, list.length - MAX_CHAT);
       }
-    }
-
-    function pushSystemChat(text) {
-      pushChat(roomChat, {
-        id: 'sys-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        from: 'SYSTEM',
-        text,
-        ts: Date.now(),
-        system: true,
-      });
     }
 
     function broadcastState() {
@@ -265,14 +252,6 @@
       } else {
         transport.sendTcp(secrets.chameleonId, { type: MSG.CLUE_PEEK, peek });
       }
-    }
-
-    function broadcastRoomChat(msg) {
-      pushChat(roomChat, msg);
-      if (transport.isOwner()) {
-        transport.broadcastTcp({ type: MSG.CHAT_ROOM, msg });
-      }
-      notify();
     }
 
     function relayGirgitChat(msg) {
@@ -1014,20 +993,6 @@
           case MSG.ACTION_GUESS:
             handleGuess(fromId, data.guess);
             break;
-          case MSG.CHAT_ROOM: {
-            const text = clampText(data.text, 160);
-            if (!text) break;
-            const msg = {
-              id: fromId.slice(0, 6) + '-' + Date.now(),
-              from: fromId,
-              text,
-              ts: Date.now(),
-            };
-            pushChat(roomChat, msg);
-            transport.broadcastTcp({ type: MSG.CHAT_ROOM, msg });
-            notify();
-            break;
-          }
           case MSG.CHAT_GIRGIT_SEND: {
             const text = clampText(data.text, 160);
             if (!text) break;
@@ -1070,11 +1035,6 @@
         case MSG.CLUE_PEEK:
           if (!fromIsOwner || !data.peek) return;
           cluePeek = data.peek;
-          notify();
-          break;
-        case MSG.CHAT_ROOM:
-          if (!fromIsOwner || !data.msg) return;
-          pushChat(roomChat, data.msg);
           notify();
           break;
         case MSG.CHAT_GIRGIT:
@@ -1153,9 +1113,8 @@
       callVote: () => dispatch(MSG.ACTION_CALL_VOTE),
       submitVote: (targetId) => dispatch(MSG.ACTION_VOTE, { targetId }),
       submitGuess: (guess) => dispatch(MSG.ACTION_GUESS, { guess }),
-      sendRoomChat: (text) => dispatch(MSG.CHAT_ROOM, { text }),
       sendGirgitChat: (text) => dispatch(MSG.CHAT_GIRGIT_SEND, { text }),
-      getSnapshot: () => ({ state, myReveal, cluePeek, roomChat, girgitChat, ownerConnected }),
+      getSnapshot: () => ({ state, myReveal, cluePeek, girgitChat, ownerConnected }),
       destroy: clearTimer,
     };
   }

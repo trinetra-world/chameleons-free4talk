@@ -27,20 +27,33 @@
     state: null,
     myReveal: null,
     cluePeek: null,
-    roomChat: [],
     girgitChat: [],
     ownerConnected: true,
   };
 
-  let activeChatTab = 'room'; // 'room' | 'girgit'
+  let openDropdownKey = null;
   let tickTimer = null;
   let lastPhaseSeen = null;
   let lastTickSecond = null;
   let previewMode = false;
   let previewParticipants = [];
   let draftClue = '';
-  let draftChat = '';
+  let draftGirgitChat = '';
   let draftGuess = '';
+
+  // Close custom dropdowns when clicking outside or pressing Escape
+  document.addEventListener('click', (e) => {
+    if (!openDropdownKey) return;
+    if (e.target && e.target.closest && e.target.closest('.dd-wrap')) return;
+    openDropdownKey = null;
+    render();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openDropdownKey) {
+      openDropdownKey = null;
+      render();
+    }
+  });
 
   const MOCK_NAMES = {
     you: 'You (Host)',
@@ -423,7 +436,7 @@
     return el('header', { class: 'topbar' }, [
       el('div', { class: 'brand' }, [
         el('div', { class: 'brand-mark' }, [
-          svgIcon('chameleon', { class: 'g-icon md', palette: pal }),
+          svgIcon('faviconMark', { class: 'brand-favicon' }),
         ]),
         el('div', { class: 'brand-text' }, [
           el('div', { class: 'brand-name', text: mode === 'girgit' ? 'MODERN GIRGIT' : 'CHAMELEONS' }),
@@ -447,7 +460,7 @@
     return el('div', { class: 'minimized-shell' }, [
       el('div', { class: 'minimized-left' }, [
         el('div', { class: 'brand-mark' }, [
-          svgIcon('chameleon', { class: 'g-icon md', palette: pal }),
+          svgIcon('faviconMark', { class: 'brand-favicon' }),
         ]),
         el('div', {}, [
           el('div', { class: 'brand-name', text: state && state.mode === 'girgit' ? 'MODERN GIRGIT' : 'CHAMELEONS' }),
@@ -476,6 +489,65 @@
     ]);
   }
 
+  // ── Custom Glass Dropdown List Helper ───────────────────────────────────
+
+  function renderDropdown(key, label, value, options, disabled, onSelect, pal) {
+    const isOpen = !disabled && openDropdownKey === key;
+    const selectedOpt = options.find((o) => String(o.value) === String(value)) || options[0];
+
+    const trigger = el(
+      'button',
+      {
+        type: 'button',
+        class: 'dd-trigger' + (isOpen ? ' open' : ''),
+        disabled,
+        'aria-expanded': isOpen ? 'true' : 'false',
+        onClick: (e) => {
+          e.stopPropagation();
+          if (disabled) return;
+          openDropdownKey = isOpen ? null : key;
+          render();
+        },
+      },
+      [
+        el('span', { class: 'dd-trigger-label', text: selectedOpt ? selectedOpt.label : '' }),
+        svgIcon('chevronDown', { class: 'dd-chevron', palette: pal }),
+      ]
+    );
+
+    const menu = isOpen
+      ? el(
+          'div',
+          { class: 'dd-menu', role: 'listbox' },
+          options.map((opt) => {
+            const active = String(opt.value) === String(value);
+            return el(
+              'button',
+              {
+                type: 'button',
+                role: 'option',
+                class: 'dd-option' + (active ? ' selected' : ''),
+                onClick: (e) => {
+                  e.stopPropagation();
+                  openDropdownKey = null;
+                  onSelect(opt.value);
+                },
+              },
+              [
+                el('span', { text: opt.label }),
+                active ? svgIcon('check', { class: 'g-icon xs', palette: pal }) : null,
+              ]
+            );
+          })
+        )
+      : null;
+
+    return el('div', { class: 'field' }, [
+      el('label', { text: label }),
+      el('div', { class: 'dd-wrap' }, [trigger, menu]),
+    ]);
+  }
+
   // ── Lobby (Classic & Girgit Edition Picker with Gradient SVGs) ──────────
 
   function renderLobby(state) {
@@ -491,7 +563,10 @@
         {
           class: 'mode-card' + (s.mode === 'classic' ? ' active' : ''),
           disabled: !owner,
-          onClick: () => engine.updateSettings({ mode: 'classic' }),
+          onClick: () => {
+            openDropdownKey = null;
+            engine.updateSettings({ mode: 'classic' });
+          },
         },
         [
           svgIcon('classicArt', { class: 'mode-art' }),
@@ -509,7 +584,10 @@
         {
           class: 'mode-card girgit' + (s.mode === 'girgit' ? ' active' : ''),
           disabled: !owner,
-          onClick: () => engine.updateSettings({ mode: 'girgit' }),
+          onClick: () => {
+            openDropdownKey = null;
+            engine.updateSettings({ mode: 'girgit' });
+          },
         },
         [
           svgIcon('girgitArt', { class: 'mode-art' }),
@@ -525,98 +603,72 @@
     ]);
 
     const settingsGrid = el('div', { class: 'settings-grid' }, [
-      el('div', { class: 'field' }, [
-        el('label', { text: 'Rounds' }),
-        el(
-          'select',
-          {
-            disabled: !owner,
-            value: String(s.roundCount),
-            onChange: (e) => engine.updateSettings({ roundCount: Number(e.target.value) }),
-          },
-          [1, 3, 5, 7].map((n) =>
-            el('option', { value: String(n), selected: s.roundCount === n, text: n + (n === 1 ? ' Round' : ' Rounds') })
-          )
-        ),
-      ]),
-      el('div', { class: 'field' }, [
-        el('label', { text: 'Clue Timer' }),
-        el(
-          'select',
-          {
-            disabled: !owner,
-            value: String(s.clueTimerSeconds),
-            onChange: (e) => engine.updateSettings({ clueTimerSeconds: Number(e.target.value) }),
-          },
-          [25, 45, 60, 90].map((n) =>
-            el('option', { value: String(n), selected: s.clueTimerSeconds === n, text: n + 's' })
-          )
-        ),
-      ]),
-      el('div', { class: 'field' }, [
-        el('label', { text: 'Discussion' }),
-        el(
-          'select',
-          {
-            disabled: !owner,
-            value: String(s.discussionSeconds),
-            onChange: (e) => engine.updateSettings({ discussionSeconds: Number(e.target.value) }),
-          },
-          [45, 90, 120, 180].map((n) =>
-            el('option', { value: String(n), selected: s.discussionSeconds === n, text: n + 's' })
-          )
-        ),
-      ]),
+      renderDropdown(
+        'rounds',
+        'Rounds',
+        s.roundCount,
+        [1, 3, 5, 7].map((n) => ({ value: n, label: n + (n === 1 ? ' Round' : ' Rounds') })),
+        !owner,
+        (v) => engine.updateSettings({ roundCount: Number(v) }),
+        pal
+      ),
+      renderDropdown(
+        'clueTimer',
+        'Clue Timer',
+        s.clueTimerSeconds,
+        [25, 45, 60, 90].map((n) => ({ value: n, label: n + ' seconds' })),
+        !owner,
+        (v) => engine.updateSettings({ clueTimerSeconds: Number(v) }),
+        pal
+      ),
+      renderDropdown(
+        'discussion',
+        'Discussion',
+        s.discussionSeconds,
+        [45, 90, 120, 180].map((n) => ({ value: n, label: n + ' seconds' })),
+        !owner,
+        (v) => engine.updateSettings({ discussionSeconds: Number(v) }),
+        pal
+      ),
       s.mode === 'girgit'
-        ? el('div', { class: 'field' }, [
-            el('label', { text: 'Decoy Closeness' }),
-            el(
-              'select',
-              {
-                disabled: !owner,
-                value: s.wordCloseness,
-                onChange: (e) => engine.updateSettings({ wordCloseness: e.target.value }),
-              },
-              [
-                el('option', { value: 'easy', selected: s.wordCloseness === 'easy', text: 'Easy (Very Close)' }),
-                el('option', { value: 'medium', selected: s.wordCloseness === 'medium', text: 'Medium (Balanced)' }),
-                el('option', { value: 'hard', selected: s.wordCloseness === 'hard', text: 'Hard (Distant)' }),
-              ]
-            ),
-          ])
+        ? renderDropdown(
+            'closeness',
+            'Decoy Closeness',
+            s.wordCloseness,
+            [
+              { value: 'easy', label: 'Easy (Very Close)' },
+              { value: 'medium', label: 'Medium (Balanced)' },
+              { value: 'hard', label: 'Hard (Distant)' },
+            ],
+            !owner,
+            (v) => engine.updateSettings({ wordCloseness: v }),
+            pal
+          )
         : null,
       s.mode === 'girgit'
-        ? el('div', { class: 'field' }, [
-            el('label', { text: 'Girgits (max ' + maxG + ')' }),
-            el(
-              'select',
-              {
-                disabled: !owner,
-                value: String(s.girgitCount),
-                onChange: (e) => engine.updateSettings({ girgitCount: Number(e.target.value) }),
-              },
-              Array.from({ length: maxG }, (_, i) => i + 1).map((n) =>
-                el('option', { value: String(n), selected: s.girgitCount === n, text: String(n) })
-              )
-            ),
-          ])
+        ? renderDropdown(
+            'girgits',
+            'Girgits (max ' + maxG + ')',
+            s.girgitCount,
+            Array.from({ length: maxG }, (_, i) => ({ value: i + 1, label: i + 1 + (i === 0 ? ' Girgit' : ' Girgits') })),
+            !owner,
+            (v) => engine.updateSettings({ girgitCount: Number(v) }),
+            pal
+          )
         : null,
       s.mode === 'girgit'
-        ? el('div', { class: 'field' }, [
-            el('label', { text: 'Tie Breaker' }),
-            el(
-              'select',
-              {
-                disabled: !owner,
-                value: s.tieVote,
-                onChange: (e) => engine.updateSettings({ tieVote: e.target.value }),
-              },
-              [
-                el('option', { value: 'revote', selected: s.tieVote === 'revote', text: '15s Revote' }),
-                el('option', { value: 'no_elimination', selected: s.tieVote === 'no_elimination', text: 'No Elimination' }),
-              ]
-            ),
-          ])
+        ? renderDropdown(
+            'tieVote',
+            'Tie Breaker',
+            s.tieVote,
+            [
+              { value: 'revote', label: '15s Sudden Revote' },
+              { value: 'no_elimination', label: 'No Elimination' },
+            ],
+            !owner,
+            (v) => engine.updateSettings({ tieVote: v }),
+            pal
+          )
         : null,
     ]);
 
@@ -702,7 +754,7 @@
         ]),
         modeGrid,
       ]),
-      el('div', { class: 'card' }, [
+      el('div', { class: 'card' + (openDropdownKey ? ' dd-open-layer' : '') }, [
         el('div', { class: 'card-title' }, [
           el('span', { class: 'card-title-left' }, [
             svgIcon('grid', { class: 'g-icon sm', palette: 'blue' }),
@@ -718,10 +770,20 @@
             svgIcon('target', { class: 'g-icon sm', palette: pal }),
             'Categories',
           ]),
-          el('span', {
-            class: 'subtext',
-            text: s.enabledCategories.length === 0 ? 'All 12 active' : s.enabledCategories.length + ' selected',
-          }),
+          el('span', { class: 'row-wrap' }, [
+            el('span', {
+              class: 'subtext',
+              text: s.enabledCategories.length === 0 ? 'All 12 active' : s.enabledCategories.length + ' selected',
+            }),
+            owner && s.enabledCategories.length > 0
+              ? el('button', {
+                  type: 'button',
+                  class: 'mini-link-btn',
+                  text: 'Use All',
+                  onClick: () => engine.updateSettings({ enabledCategories: [] }),
+                })
+              : null,
+          ]),
         ]),
         catPills,
       ]),
@@ -1332,10 +1394,9 @@
     return nodes;
   }
 
-  // ── Sidebar: Players & Chat ─────────────────────────────────────────────
+  // ── Sidebar: Players (and Encrypted Girgit Chat ONLY for aware Girgits) ──
 
   function renderSidebar(state) {
-    const pal = activePalette(state);
     const canGirgitChat =
       state &&
       state.mode === 'girgit' &&
@@ -1344,16 +1405,13 @@
       snapshot.myReveal.isImpostor &&
       state.phase !== 'LOBBY';
 
-    if (!canGirgitChat && activeChatTab === 'girgit') {
-      activeChatTab = 'room';
-    }
-
-    const playersCard = el('div', { class: 'card', style: 'padding:10px;' }, [
+    const playersCard = el('div', { class: 'card players-card' + (canGirgitChat ? ' compact' : '') }, [
       el('div', { class: 'card-title' }, [
         el('span', { class: 'card-title-left' }, [
           svgIcon('users', { class: 'g-icon sm', palette: 'blue' }),
-          'Players (' + (state ? state.players.length : 0) + ')',
+          'Players',
         ]),
+        el('span', { class: 'badge', text: String(state ? state.players.length : 0) }),
       ]),
       el(
         'div',
@@ -1372,12 +1430,17 @@
                 (isElim ? ' eliminated' : ''),
             },
             [
-              renderProfileChip(p.id, { size: 'sm' }),
+              el('div', { class: 'player-row-left' }, [
+                el('span', {
+                  class: 'status-dot' + (!p.online ? ' offline' : isTurn ? ' turn' : ''),
+                  title: !p.online ? 'Left app' : isTurn ? 'Active turn' : 'In room',
+                }),
+                renderProfileChip(p.id, { size: 'sm' }),
+              ]),
               el('div', { class: 'player-row-right' }, [
                 p.role === 'OWNER' ? svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }) : null,
                 isElim ? svgIcon('ghost', { class: 'g-icon xs', palette: 'violet' }) : null,
                 hasClue ? svgIcon('check', { class: 'g-icon xs', palette: 'emerald' }) : null,
-                !p.online ? el('span', { class: 'offline-dot', title: 'Left app' }) : null,
                 delta > 0 ? el('span', { class: 'score-delta', text: '+' + delta }) : null,
                 el('span', { class: 'score-val', text: p.score }),
               ]),
@@ -1385,58 +1448,44 @@
           );
         })
       ),
+      !canGirgitChat
+        ? el('div', {
+            class: 'sidebar-hint',
+            text: 'Use Free4Talk voice and room chat to discuss clues.',
+          })
+        : null,
     ]);
 
-    const list = activeChatTab === 'girgit' ? snapshot.girgitChat : snapshot.roomChat;
+    if (!canGirgitChat) {
+      return el('aside', { class: 'sidebar' }, [playersCard]);
+    }
+
+    // Encrypted faction-only channel (Modern Girgit aware impostors only)
     const chatMessages = el(
       'div',
       { class: 'chat-messages' },
-      list.length === 0
+      snapshot.girgitChat.length === 0
         ? el('div', {
             class: 'empty-note',
-            text:
-              activeChatTab === 'girgit'
-                ? 'Encrypted channel — only Girgits see this.'
-                : 'Quick room chat',
+            text: 'Private faction channel — only aware Girgits see this.',
           })
-        : list.map((m) =>
-            m.system
-              ? el('div', { class: 'chat-msg system', text: m.text })
-              : el('div', { class: 'chat-msg' }, [
-                  el('div', { class: 'chat-msg-head' }, [
-                    renderProfileChip(m.from, { size: 'sm', avatar: false }),
-                  ]),
-                  el('div', { text: m.text }),
-                ])
+        : snapshot.girgitChat.map((m) =>
+            el('div', { class: 'chat-msg' }, [
+              el('div', { class: 'chat-msg-head' }, [
+                renderProfileChip(m.from, { size: 'sm', avatar: false }),
+              ]),
+              el('div', { text: m.text }),
+            ])
           )
     );
 
-    const chatPanel = el('div', { class: 'chat-panel' }, [
-      el('div', { class: 'chat-tabs' }, [
-        el(
-          'button',
-          {
-            class: 'chat-tab' + (activeChatTab === 'room' ? ' active' : ''),
-            onClick: () => {
-              activeChatTab = 'room';
-              render();
-            },
-          },
-          [svgIcon('chat', { class: 'g-icon xs', palette: activeChatTab === 'room' ? pal : 'muted' }), 'Room Chat']
-        ),
-        canGirgitChat
-          ? el(
-              'button',
-              {
-                class: 'chat-tab girgit-tab' + (activeChatTab === 'girgit' ? ' active' : ''),
-                onClick: () => {
-                  activeChatTab = 'girgit';
-                  render();
-                },
-              },
-              [svgIcon('lock', { class: 'g-icon xs', palette: 'crimson' }), 'Girgit Chat']
-            )
-          : null,
+    const girgitPanel = el('div', { class: 'chat-panel' }, [
+      el('div', { class: 'chat-header-girgit' }, [
+        el('span', { class: 'card-title-left' }, [
+          svgIcon('lock', { class: 'g-icon xs', palette: 'crimson' }),
+          'Girgit Faction Chat',
+        ]),
+        el('span', { class: 'badge danger', text: 'Encrypted' }),
       ]),
       chatMessages,
       el(
@@ -1445,11 +1494,10 @@
           class: 'chat-form',
           onSubmit: (e) => {
             e.preventDefault();
-            const val = draftChat.trim();
+            const val = draftGirgitChat.trim();
             if (!val) return;
-            if (activeChatTab === 'girgit') engine.sendGirgitChat(val);
-            else engine.sendRoomChat(val);
-            draftChat = '';
+            engine.sendGirgitChat(val);
+            draftGirgitChat = '';
           },
         },
         [
@@ -1457,30 +1505,30 @@
             class: 'text-input',
             type: 'text',
             maxlength: '160',
-            placeholder: activeChatTab === 'girgit' ? 'Whisper to allies...' : 'Message...',
-            value: draftChat,
+            placeholder: 'Whisper to Girgit allies...',
+            value: draftGirgitChat,
             onInput: (e) => {
-              draftChat = e.target.value;
+              draftGirgitChat = e.target.value;
             },
           }),
           el(
             'button',
-            { class: 'btn btn-sm', type: 'submit', title: 'Send message' },
-            [svgIcon('send', { class: 'g-icon xs', palette: pal })]
+            { class: 'btn btn-sm', type: 'submit', title: 'Send to Girgit allies' },
+            [svgIcon('send', { class: 'g-icon xs', palette: 'crimson' })]
           ),
         ]
       ),
     ]);
 
-    return el('aside', { class: 'sidebar' }, [playersCard, chatPanel]);
+    return el('aside', { class: 'sidebar' }, [playersCard, girgitPanel]);
   }
 
   function renderStandaloneGate() {
     appRoot.innerHTML = '';
     appRoot.appendChild(
       el('div', { class: 'boot-screen' }, [
-        el('div', { class: 'boot-art-wrap' }, [
-          svgIcon('classicArt', { class: 'mode-art' }),
+        el('div', { class: 'boot-favicon-wrap' }, [
+          svgIcon('faviconMark', { class: 'boot-favicon' }),
         ]),
         el('div', { class: 'boot-title', text: 'CHAMELEONS' }),
         el('div', {
@@ -1518,8 +1566,8 @@
       appRoot.innerHTML = '';
       appRoot.appendChild(
         el('div', { class: 'boot-screen' }, [
-          el('div', { class: 'boot-art-wrap' }, [
-            svgIcon('classicArt', { class: 'mode-art' }),
+          el('div', { class: 'boot-favicon-wrap' }, [
+            svgIcon('faviconMark', { class: 'boot-favicon' }),
           ]),
           el('div', { class: 'boot-title', text: 'CHAMELEONS' }),
           el('div', {
