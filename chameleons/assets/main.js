@@ -95,7 +95,7 @@
 
   function getProfileIframe(type, id, size) {
     const key = type + ':' + id + ':' + (size || 'sm');
-    if (profileCache.has(key)) return profileCache.get(key);
+    if (profileCache.has(key)) return profileCache.get(key).cloneNode(false);
 
     let iframe;
     if (type === 'avatar') {
@@ -124,7 +124,7 @@
       );
     }
     profileCache.set(key, iframe);
-    return iframe;
+    return iframe.cloneNode(false);
   }
 
   function el(tag, props, children) {
@@ -340,15 +340,6 @@
       if (old) old.remove();
     } else if (state.phase === 'ROLE_REVEAL' || state.phase === 'CLUE_TURNS') {
       AudioFX.ding();
-    } else if (state.phase === 'DISCUSSION') {
-      // Stagger bot "Ready to Vote" clicks so preview shows live who is ready
-      bots.forEach((id, i) => {
-        setTimeout(() => {
-          if (engine && engine.getSnapshot().state && engine.getSnapshot().state.phase === 'DISCUSSION') {
-            engine.handleIncoming(id, { type: EngineMod.MSG.ACTION_DISCUSSION_READY });
-          }
-        }, 1600 + i * 1200);
-      });
     } else if (state.phase === 'VOTING') {
       AudioFX.pop();
     } else if (state.phase === 'ELIMINATION' || state.phase === 'REVEAL') {
