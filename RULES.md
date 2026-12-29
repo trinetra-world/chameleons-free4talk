@@ -18,7 +18,11 @@ These rules apply **strictly** to everything inside `free4talk/` and to the publ
     3. Configured max rounds finish (**Girgits win**), or
     4. A Girgit hits exact-word Instant Win / Last-Chance Guess (**Girgits win**).
   - **17 original curated categories** (zero scraped third-party copyrighted lists — keeps Free4Talk `Publish.md` Content Policy compliant).
-  - **Host settings:** number of Girgits, rounds, per-player clue timer, discussion timer, decoy closeness, tie breaker, and categories.
+  - **Host settings (typeable numeric inputs + smart Girgit recommendation):**
+    - **Rounds**, **Girgits**, **Turn Timer (Each) / Clue Timer**, and **Discussion Timer** must be **free-type numeric inputs** (not fixed dropdown options) so the Host can enter exact values like `13`, `60`, or `65`.
+    - Bounds clamped safely in `engine.js`: `roundCount` `1–15`, `clueTimerSeconds` `10–300`, `discussionSeconds` `15–600`, `girgitCount` `1–floor((players - 1) / 2)`.
+    - **Girgit count recommendation:** Display a clear live recommendation based on player count (`3–6p → 1`, `7–10p → 2`, `11–14p → 3`, `15+p → floor(N / 4)`, clamped to max) with a 1-click apply option for the Host.
+    - Keep named mode pickers (**Decoy Closeness**, **Tie Breaker**) as custom glass dropdowns.
 - **Classic Chameleon uses simultaneous clues + 1 private Agent peek:**
   - All players submit clues at the same time during the clue timer window (never turn-by-turn).
   - Public `STATE` must **never** leak clue text during Classic `CLUE_TURNS` — send live `CLUE_FEED` strictly to Agents and a single `CLUE_PEEK` hint from one random Agent strictly to the Chameleon. Full clue text becomes public when `DISCUSSION` starts.

@@ -747,6 +747,74 @@ body[data-mode="girgit"] .btn-primary:focus-visible {
   line-height: 1.45;
 }
 
+/* Free-type numeric host inputs */
+.num-input-wrap {
+  display: flex;
+  align-items: center;
+  border-radius: 11px;
+  background: #0b111d;
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+body[data-mode="girgit"] .num-input-wrap {
+  background: #0d101b;
+}
+
+.num-input-wrap:hover:not(.disabled) {
+  border-color: var(--accent-border);
+}
+
+.num-input-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.num-input-wrap.disabled {
+  opacity: 0.6;
+}
+
+.num-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+.num-input::-webkit-outer-spin-button,
+.num-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.num-unit {
+  padding: 0 10px 0 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  flex-shrink: 0;
+}
+
+.field-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
 /* ── Custom Styled Dropdown Lists (replaces native select) ── */
 .settings-grid {
   display: grid;

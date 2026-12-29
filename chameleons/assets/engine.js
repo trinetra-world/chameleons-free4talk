@@ -65,6 +65,13 @@
     return Math.max(1, Math.floor((playerCount - 1) / 2));
   }
 
+  function recommendedGirgitsFor(playerCount) {
+    const n = Math.max(3, Number(playerCount) || 3);
+    const maxG = maxGirgitsFor(n);
+    const rec = n <= 6 ? 1 : n <= 10 ? 2 : n <= 14 ? 3 : Math.floor(n / 4);
+    return Math.max(1, Math.min(maxG, rec));
+  }
+
   function createEngine(transport) {
     // transport: { getMe, getParticipants, isOwner, sendTcp, broadcastTcp, onChange }
     let timerId = null;
@@ -340,18 +347,18 @@
           s.girgitAwareness = 'aware';
         }
       }
-      if ([1, 3, 5, 7].includes(Number(patch.roundCount))) {
-        s.roundCount = Number(patch.roundCount);
+      if (patch.roundCount !== undefined && Number.isFinite(Number(patch.roundCount))) {
+        s.roundCount = Math.min(15, Math.max(1, Math.round(Number(patch.roundCount))));
         state.totalRounds = s.roundCount;
       }
-      if (patch.clueTimerSeconds !== undefined) {
-        s.clueTimerSeconds = Math.min(120, Math.max(15, Number(patch.clueTimerSeconds) || 45));
+      if (patch.clueTimerSeconds !== undefined && Number.isFinite(Number(patch.clueTimerSeconds))) {
+        s.clueTimerSeconds = Math.min(300, Math.max(10, Math.round(Number(patch.clueTimerSeconds))));
       }
-      if (patch.discussionSeconds !== undefined) {
-        s.discussionSeconds = Math.min(240, Math.max(30, Number(patch.discussionSeconds) || 90));
+      if (patch.discussionSeconds !== undefined && Number.isFinite(Number(patch.discussionSeconds))) {
+        s.discussionSeconds = Math.min(600, Math.max(15, Math.round(Number(patch.discussionSeconds))));
       }
-      if (patch.votingSeconds !== undefined) {
-        s.votingSeconds = Math.min(90, Math.max(15, Number(patch.votingSeconds) || 30));
+      if (patch.votingSeconds !== undefined && Number.isFinite(Number(patch.votingSeconds))) {
+        s.votingSeconds = Math.min(120, Math.max(15, Math.round(Number(patch.votingSeconds))));
       }
       if (Array.isArray(patch.enabledCategories)) {
         s.enabledCategories = patch.enabledCategories.filter((c) =>
@@ -359,9 +366,9 @@
         );
       }
       if (patch.cluePeek !== undefined) s.cluePeek = Boolean(patch.cluePeek);
-      if (patch.girgitCount !== undefined) {
+      if (patch.girgitCount !== undefined && Number.isFinite(Number(patch.girgitCount))) {
         const maxG = maxGirgitsFor(Math.max(3, state.players.length));
-        s.girgitCount = Math.min(maxG, Math.max(1, Number(patch.girgitCount) || 1));
+        s.girgitCount = Math.min(maxG, Math.max(1, Math.round(Number(patch.girgitCount))));
       }
       if (patch.girgitAwareness === 'aware' || patch.girgitAwareness === 'blind') {
         s.girgitAwareness = patch.girgitAwareness;
@@ -1245,6 +1252,7 @@
       MSG,
       DEFAULT_SETTINGS,
       maxGirgitsFor,
+      recommendedGirgitsFor,
       initOwner,
       requestSync,
       handleIncoming,
@@ -1278,5 +1286,6 @@
     MSG,
     DEFAULT_SETTINGS,
     maxGirgitsFor,
+    recommendedGirgitsFor,
   };
 })(window);

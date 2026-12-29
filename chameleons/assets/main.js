@@ -43,6 +43,7 @@
   let draftClue = '';
   let draftGirgitChat = '';
   let draftGuess = '';
+  let draftSettings = {};
 
   // Close custom dropdowns when clicking outside or pressing Escape
   document.addEventListener('click', (e) => {
@@ -584,6 +585,57 @@
     ]);
   }
 
+  // ── Free-Type Numeric Host Input Helper (no mid-typing reset!) ─────────
+
+  function commitNumberField(key, rawValue, min, max, fallback) {
+    const parsed = parseInt(String(rawValue).trim(), 10);
+    const next = Number.isFinite(parsed)
+      ? Math.min(max, Math.max(min, parsed))
+      : fallback;
+    delete draftSettings[key];
+    engine.updateSettings({ [key]: next });
+  }
+
+  function renderNumberField(key, label, value, min, max, unit, disabled, hintNode) {
+    const displayVal = draftSettings[key] !== undefined ? draftSettings[key] : String(value);
+    const input = el('input', {
+      type: 'number',
+      inputmode: 'numeric',
+      class: 'num-input',
+      min: String(min),
+      max: String(max),
+      step: '1',
+      value: displayVal,
+      disabled,
+      placeholder: String(value),
+      'aria-label': label,
+      onInput: (e) => {
+        draftSettings[key] = e.target.value;
+      },
+      onKeydown: (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitNumberField(key, e.target.value, min, max, value);
+          e.target.blur();
+        }
+      },
+      onBlur: (e) => {
+        if (draftSettings[key] !== undefined) {
+          commitNumberField(key, e.target.value, min, max, value);
+        }
+      },
+    });
+
+    return el('div', { class: 'field' }, [
+      el('label', { text: label }),
+      el('div', { class: 'num-input-wrap' + (disabled ? ' disabled' : '') }, [
+        input,
+        unit ? el('span', { class: 'num-unit', text: unit }) : null,
+      ]),
+      hintNode || null,
+    ]);
+  }
+
   // ── Custom Glass Dropdown List Helper ───────────────────────────────────
 
   function renderDropdown(key, label, value, options, disabled, onSelect, pal) {
@@ -649,6 +701,7 @@
     const s = state.settings;
     const owner = amIOwner();
     const maxG = EngineMod.maxGirgitsFor(Math.max(3, state.players.length));
+    const recG = EngineMod.recommendedGirgitsFor(Math.max(3, state.players.length));
     const catMeta = Words.getCategoryMeta();
     const pal = activePalette(state);
 
@@ -660,6 +713,7 @@
           disabled: !owner,
           onClick: () => {
             openDropdownKey = null;
+            draftSettings = {};
             engine.updateSettings({ mode: 'classic' });
           },
         },
@@ -681,6 +735,7 @@
           disabled: !owner,
           onClick: () => {
             openDropdownKey = null;
+            draftSettings = {};
             engine.updateSettings({ mode: 'girgit' });
           },
         },
@@ -697,34 +752,66 @@
       ),
     ]);
 
+    const girgitHint = el('div', { class: 'field-hint-row' }, [
+      el('span', {
+        text: 'Best: ' + recG + ' for ' + state.players.length + 'p (max ' + maxG + ')',
+      }),
+      owner && s.girgitCount !== recG
+        ? el('button', {
+            type: 'button',
+            class: 'mini-link-btn',
+            text: 'Use ' + recG,
+            onClick: () => {
+              delete draftSettings.girgitCount;
+              engine.updateSettings({ girgitCount: recG });
+            },
+          })
+        : null,
+    ]);
+
     const settingsGrid = el('div', { class: 'settings-grid' }, [
-      renderDropdown(
-        'rounds',
+      renderNumberField(
+        'roundCount',
         'Rounds',
         s.roundCount,
-        [1, 3, 5, 7].map((n) => ({ value: n, label: n + (n === 1 ? ' Round' : ' Rounds') })),
+        1,
+        15,
+        'rds',
         !owner,
-        (v) => engine.updateSettings({ roundCount: Number(v) }),
-        pal
+        el('div', { class: 'field-hint-row' }, [el('span', { text: 'Type any: 1–15' })])
       ),
-      renderDropdown(
-        'clueTimer',
+      renderNumberField(
+        'clueTimerSeconds',
         s.mode === 'girgit' ? 'Turn Timer (Each)' : 'Clue Timer',
         s.clueTimerSeconds,
-        [20, 30, 45, 60, 90].map((n) => ({ value: n, label: n + ' seconds' })),
+        10,
+        300,
+        'sec',
         !owner,
-        (v) => engine.updateSettings({ clueTimerSeconds: Number(v) }),
-        pal
+        el('div', { class: 'field-hint-row' }, [el('span', { text: 'Type any: 10–300s' })])
       ),
-      renderDropdown(
-        'discussion',
+      renderNumberField(
+        'discussionSeconds',
         'Discussion',
         s.discussionSeconds,
-        [45, 90, 120, 180].map((n) => ({ value: n, label: n + ' seconds' })),
+        15,
+        600,
+        'sec',
         !owner,
-        (v) => engine.updateSettings({ discussionSeconds: Number(v) }),
-        pal
+        el('div', { class: 'field-hint-row' }, [el('span', { text: 'Type any: 15–600s' })])
       ),
+      s.mode === 'girgit'
+        ? renderNumberField(
+            'girgitCount',
+            'Girgits',
+            s.girgitCount,
+            1,
+            maxG,
+            maxG === 1 ? 'max 1' : '1–' + maxG,
+            !owner,
+            girgitHint
+          )
+        : null,
       s.mode === 'girgit'
         ? renderDropdown(
             'closeness',
@@ -737,17 +824,6 @@
             ],
             !owner,
             (v) => engine.updateSettings({ wordCloseness: v }),
-            pal
-          )
-        : null,
-      s.mode === 'girgit'
-        ? renderDropdown(
-            'girgits',
-            'Girgits (max ' + maxG + ')',
-            s.girgitCount,
-            Array.from({ length: maxG }, (_, i) => ({ value: i + 1, label: i + 1 + (i === 0 ? ' Girgit' : ' Girgits') })),
-            !owner,
-            (v) => engine.updateSettings({ girgitCount: Number(v) }),
             pal
           )
         : null,
@@ -880,6 +956,14 @@
               class: 'btn btn-primary btn-block',
               disabled: !canStart,
               onClick: () => {
+                // Commit any pending typed numeric settings before starting!
+                const patch = {};
+                if (draftSettings.roundCount !== undefined) patch.roundCount = Number(draftSettings.roundCount);
+                if (draftSettings.clueTimerSeconds !== undefined) patch.clueTimerSeconds = Number(draftSettings.clueTimerSeconds);
+                if (draftSettings.discussionSeconds !== undefined) patch.discussionSeconds = Number(draftSettings.discussionSeconds);
+                if (draftSettings.girgitCount !== undefined) patch.girgitCount = Number(draftSettings.girgitCount);
+                draftSettings = {};
+                if (Object.keys(patch).length > 0) engine.updateSettings(patch);
                 AudioFX.unlock();
                 engine.startGame();
               },
