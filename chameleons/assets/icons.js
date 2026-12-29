@@ -93,28 +93,76 @@
 
     switch (name) {
       case 'faviconMark': {
-        // Exact match of client/public/favicon.svg
-        const fg = uid('fav');
+        // Dual-edition fusion icon: Classic Chameleon (Emerald) + Modern Girgit (Indigo & Rose lens)
+        const cCard = uid('fvc');
+        const cLeft = uid('fvl');
+        const cRight = uid('fvr');
+        const gGreen = uid('fvg');
+        const gIndigo = uid('fvi');
+        const gRose = uid('fvrs');
+        const gRim = uid('fvrm');
         return makeSvg(
           '0 0 64 64',
           className,
           [
-            linGrad(fg, [['0%', '#2DD4BF'], ['100%', '#F5B942']]),
+            el('clipPath', { id: cCard }, [el('rect', { width: '64', height: '64', rx: '15' })]),
+            el('clipPath', { id: cLeft }, [el('polygon', { points: '0,0 38,0 26,64 0,64' })]),
+            el('clipPath', { id: cRight }, [el('polygon', { points: '38,0 64,0 64,64 26,64' })]),
+            radGrad(gGreen, [['0%', '#4ade80'], ['60%', '#16a34a'], ['100%', '#0f5132']], '35%', '28%', '72%'),
+            radGrad(gIndigo, [['0%', '#a5b4fc'], ['55%', '#6366f1'], ['100%', '#312e81']], '65%', '28%', '74%'),
+            radGrad(gRose, [['0%', '#ffe4e6'], ['40%', '#fb7185'], ['100%', '#be123c']], '42%', '38%', '65%'),
+            linGrad(gRim, [['0%', '#34d399', '0.78'], ['50%', '#94a3b8', '0.18'], ['100%', '#818cf8', '0.82']]),
           ],
           [
-            el('rect', { width: '64', height: '64', rx: '14', fill: '#1D1428' }),
-            el('g', { transform: 'translate(-7.875, -11.5) scale(1.45)' }, [
-              el('path', {
-                d: 'M 46 34 C 46 41 40 46 33 46 C 27 46 22 42 21 36 C 20 30 24 25 30 24 C 35 23 40 25 42 29 C 44 32 43 36 40 37 C 38 38 36 36 37 34 C 37 32 39 32 39 32',
-                fill: 'none',
-                stroke: 'url(#' + fg + ')',
-                'stroke-width': '6.2',
-                'stroke-linecap': 'round',
-              }),
-              el('circle', { cx: '22', cy: '27', r: '13', fill: 'url(#' + fg + ')' }),
-              el('circle', { cx: '18', cy: '24', r: '6.4', fill: '#1D1428' }),
-              el('circle', { cx: '18', cy: '24', r: '4.6', fill: '#C1F11D' }),
+            el('g', { 'clip-path': 'url(#' + cCard + ')' }, [
+              el('rect', { width: '64', height: '64', fill: '#071211', 'clip-path': 'url(#' + cLeft + ')' }),
+              el('rect', { width: '64', height: '64', fill: '#0d1020', 'clip-path': 'url(#' + cRight + ')' }),
+              el('circle', { cx: '14', cy: '14', r: '26', fill: '#22c55e', opacity: '0.18', 'clip-path': 'url(#' + cLeft + ')' }),
+              el('circle', { cx: '52', cy: '16', r: '26', fill: '#6366f1', opacity: '0.24', 'clip-path': 'url(#' + cRight + ')' }),
+              el('g', { 'clip-path': 'url(#' + cLeft + ')' }, [
+                el('path', {
+                  d: 'M 33 49 C 19 52 9 43 10 31 C 11 21 19 15 28 15 C 33 15 37 18 38 23',
+                  fill: 'none',
+                  stroke: 'url(#' + gGreen + ')',
+                  'stroke-width': '8.8',
+                  'stroke-linecap': 'round',
+                }),
+                el('circle', { cx: '32', cy: '30', r: '16.8', fill: 'url(#' + gGreen + ')' }),
+                el('path', {
+                  d: 'M 19 22.5 C 22.5 16.5 28.5 13.8 35.5 15',
+                  fill: 'none',
+                  stroke: '#86efac',
+                  'stroke-width': '2.4',
+                  'stroke-linecap': 'round',
+                  opacity: '0.8',
+                }),
+                el('circle', { cx: '24', cy: '27', r: '7.4', fill: '#052e16' }),
+                el('circle', { cx: '24', cy: '27', r: '5.1', fill: '#4ade80' }),
+                el('circle', { cx: '24', cy: '27', r: '2.2', fill: '#052e16' }),
+                el('circle', { cx: '25.7', cy: '25.1', r: '1.4', fill: '#ffffff', opacity: '0.94' }),
+              ]),
+              el('g', { 'clip-path': 'url(#' + cRight + ')' }, [
+                el('path', { d: 'M 30 14 L 38 6.5 L 47.5 16 L 34 21 Z', fill: 'url(#' + gIndigo + ')' }),
+                el('path', {
+                  d: 'M 27 14 C 35 12 45 14 55 24 L 58 29 C 59 31 57 34 54 36 L 41 44 C 35 47 28 47 24 44 L 24 14 Z',
+                  fill: 'url(#' + gIndigo + ')',
+                }),
+                el('path', {
+                  d: 'M 24 41 C 32 45 43 44 50 38 L 46 51 C 39 54 30 54 23 51 Z',
+                  fill: '#3730a3',
+                }),
+                el('path', { d: 'M 40 35 L 54 29', stroke: '#c7d2fe', 'stroke-width': '1.3', 'stroke-linecap': 'round', opacity: '0.62' }),
+                el('path', { d: 'M 34 14 L 44 16 L 54 24', fill: 'none', stroke: '#e0e7ff', 'stroke-width': '1.9', 'stroke-linecap': 'round', opacity: '0.76' }),
+                el('circle', { cx: '40.5', cy: '27', r: '7.5', fill: '#090b12' }),
+                el('circle', { cx: '40.5', cy: '27', r: '6.3', fill: 'none', stroke: '#a5b4fc', 'stroke-width': '1', opacity: '0.72' }),
+                el('circle', { cx: '40.5', cy: '27', r: '4.8', fill: 'url(#' + gRose + ')' }),
+                el('circle', { cx: '41.1', cy: '27', r: '2.1', fill: '#090b12' }),
+                el('circle', { cx: '42.4', cy: '25.1', r: '1.3', fill: '#ffffff', opacity: '0.95' }),
+              ]),
+              el('line', { x1: '38', y1: '0', x2: '26', y2: '64', stroke: '#090b12', 'stroke-width': '2.6' }),
+              el('line', { x1: '38', y1: '0', x2: '26', y2: '64', stroke: '#e2e8f0', 'stroke-width': '0.9', opacity: '0.48' }),
             ]),
+            el('rect', { x: '0.75', y: '0.75', width: '62.5', height: '62.5', rx: '14.25', fill: 'none', stroke: 'url(#' + gRim + ')', 'stroke-width': '1.5' }),
           ]
         );
       }
