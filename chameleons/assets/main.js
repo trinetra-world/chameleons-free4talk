@@ -739,7 +739,7 @@
           el('div', { class: 'picker-intro' }, [
             el('div', { class: 'picker-eyebrow' }, [
               svgIcon('sparkles', { class: 'g-icon xs', palette: 'emerald' }),
-              el('span', { text: 'Social Deduction  ·  Voice Rooms' }),
+              el('span', { text: 'Social Deduction' }),
             ]),
             el('h1', { class: 'picker-headline', text: 'Pick Your Edition' }),
             el('p', {
@@ -1341,22 +1341,82 @@
     const pal = activePalette(state);
     const nodes = [];
 
-    if (state.phase !== 'GAME_OVER') {
+    if (state.phase !== 'GAME_OVER' && !(state.mode === 'girgit' && state.phase === 'ROLE_REVEAL')) {
       const useCompactRole = ['CLUE_TURNS', 'DISCUSSION', 'VOTING'].includes(state.phase);
       nodes.push(renderRoleBanner(state, useCompactRole));
     }
 
     if (state.phase === 'ROLE_REVEAL') {
       const amReady = state.readyIds.includes(myId);
+      const aliveTotal = state.players.filter(
+        (p) => !state.eliminatedIds.includes(p.id) && p.online
+      ).length;
+      const readyLabel =
+        aliveTotal > 0
+          ? state.readyIds.length + ' / ' + aliveTotal + ' ready'
+          : state.readyIds.length + ' ready';
+
+      if (state.mode === 'girgit') {
+        const girgitStudy = el('div', { class: 'card study-card-girgit' }, [
+          el('div', { class: 'study-card-head' }, [
+            el('div', { class: 'section-heading study-heading', text: 'Study your card' }),
+            el('p', {
+              class: 'subtext study-sub',
+              text: 'Everyone receives a word, but Girgits secretly hold a close decoy word.',
+            }),
+          ]),
+          el('div', { class: 'study-actions' }, [
+            !isElim
+              ? el(
+                  'button',
+                  {
+                    class: 'btn btn-primary study-ready-btn',
+                    disabled: amReady,
+                    onClick: () => {
+                      AudioFX.unlock();
+                      engine.sendReady();
+                    },
+                  },
+                  [
+                    svgIcon('check', {
+                      class: 'g-icon sm',
+                      palette: [['0%', '#ffffff'], ['100%', '#e0e7ff']],
+                    }),
+                    amReady ? 'Ready' : "I'm Ready",
+                  ]
+                )
+              : null,
+            owner
+              ? el(
+                  'button',
+                  { class: 'btn study-skip-btn', onClick: () => engine.forceEndPhase() },
+                  [
+                    svgIcon('arrowRight', { class: 'g-icon sm', palette: pal }),
+                    'Start Clues Now',
+                  ]
+                )
+              : null,
+          ]),
+          el('div', { class: 'study-meta-strip' }, [
+            el('span', { class: 'badge accent', text: readyLabel }),
+            el('span', { class: 'badge', text: state.settings.clueTimerSeconds + 's per turn' }),
+            el('span', { class: 'badge', text: 'Round ' + state.round + ' of ' + state.totalRounds }),
+          ]),
+        ]);
+
+        const shellNodes = [renderRoleBanner(state, false), girgitStudy];
+        const pastDiscuss = renderPastCluesCard(state);
+        if (pastDiscuss) shellNodes.push(pastDiscuss);
+        nodes.push(el('div', { class: 'girgit-reveal-shell' }, shellNodes));
+        return nodes;
+      }
+
       nodes.push(
         el('div', { class: 'card' }, [
           el('div', { class: 'section-heading', text: 'Study your card' }),
           el('p', {
             class: 'subtext',
-            text:
-              state.mode === 'classic'
-                ? 'Agents share the secret Target on the 3x3 board. The Chameleon receives no word and must blend in.'
-                : 'Everyone receives a word, but Girgits secretly hold a close decoy word.',
+            text: 'Agents share the secret Target on the 3x3 board. The Chameleon receives no word and must blend in.',
           }),
           el('div', { class: 'row-wrap', style: 'margin-top:11px;' }, [
             !isElim
@@ -1371,7 +1431,7 @@
                     },
                   },
                   [
-                    svgIcon('check', { class: 'g-icon sm', palette: state.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                    svgIcon('check', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
                     amReady ? 'Ready' : "I'm Ready",
                   ]
                 )
@@ -1386,7 +1446,7 @@
                   ]
                 )
               : null,
-            el('span', { class: 'badge', text: state.readyIds.length + ' ready' }),
+            el('span', { class: 'badge', text: readyLabel }),
           ]),
         ])
       );

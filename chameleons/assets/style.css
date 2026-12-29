@@ -2765,7 +2765,77 @@ body[data-mode="girgit"] .turn-now-tag {
   .turn-clue-form { flex-direction: column; }
 }
 
-/* ── Inline Form ── */
+/* ── Centered Modern Girgit Role Reveal Shell ── */
+.girgit-reveal-shell {
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 2px;
+}
+
+.study-card-girgit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+  padding: 28px 26px 24px;
+  border-color: rgba(165, 180, 252, 0.22);
+}
+
+.study-card-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 480px;
+}
+
+.study-heading {
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: #f8fafc;
+}
+
+.study-sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.study-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.study-ready-btn,
+.study-skip-btn {
+  min-width: 168px;
+  height: 44px;
+  padding: 0 20px;
+  font-size: 13.5px;
+}
+
+.study-meta-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(165, 180, 252, 0.14);
+  width: 100%;
+  padding-top: 14px;
+}
+
+/* ── Ready-to-Vote & Inline Form ── */
 .inline-form {
   display: flex;
   gap: 7px;
