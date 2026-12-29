@@ -820,17 +820,17 @@
 
   // ── Role Banner & Board Arena ───────────────────────────────────────────
 
-  function renderRoleBanner(state) {
+  function renderRoleBanner(state, compact) {
     const r = snapshot.myReveal;
     if (!r) return null;
 
     if (state.eliminatedIds.includes(getMyId())) {
-      return el('div', { class: 'role-banner' }, [
+      return el('div', { class: 'role-banner' + (compact ? ' compact' : '') }, [
         el('div', { class: 'role-left' }, [
-          el('div', { class: 'role-emblem' }, [svgIcon('ghost', { class: 'g-icon lg', palette: 'violet' })]),
-          el('div', {}, [
+          el('div', { class: 'role-emblem' }, [svgIcon('ghost', { class: compact ? 'g-icon md' : 'g-icon lg', palette: 'violet' })]),
+          el('div', { class: compact ? 'role-inline' : '' }, [
             el('div', { class: 'badge info', text: 'Ghost Spectator' }),
-            el('div', { class: 'subtext', text: 'Eliminated this match — watch the rest unfold.' }),
+            el('div', { class: 'subtext', text: 'Eliminated — watching the match.' }),
           ]),
         ]),
       ]);
@@ -838,24 +838,24 @@
 
     if (r.mode === 'classic') {
       const isChamp = Boolean(r.isImpostor);
-      return el('div', { class: 'role-banner' + (isChamp ? ' impostor' : '') }, [
+      return el('div', { class: 'role-banner' + (isChamp ? ' impostor' : '') + (compact ? ' compact' : '') }, [
         el('div', { class: 'role-left' }, [
           el('div', { class: 'role-emblem' }, [
             svgIcon(isChamp ? 'chameleon' : 'shield', {
-              class: 'g-icon xl',
+              class: compact ? 'g-icon lg' : 'g-icon xl',
               palette: isChamp ? 'crimson' : 'emerald',
             }),
           ]),
-          el('div', {}, [
+          el('div', { class: compact ? 'role-inline' : '' }, [
             el('div', { class: 'role-pill-hero', text: isChamp ? 'THE CHAMELEON' : 'SECRET AGENT' }),
             el('div', {
               class: 'role-word',
-              text: isChamp ? 'Blend in. No word given.' : r.word || '—',
+              text: isChamp ? (compact ? 'No word — blend in!' : 'Blend in. No word given.') : r.word || '—',
             }),
           ]),
         ]),
         el('div', { class: 'role-meta' }, [
-          el('div', { text: 'Category' }),
+          el('span', { text: compact ? 'Category:' : 'Category' }),
           el('div', { class: 'role-meta-cat', text: r.category || state.category || '' }),
         ]),
       ]);
@@ -863,15 +863,15 @@
 
     // Modern Girgit
     const showImpostor = r.isImpostor && !r.blindMode;
-    return el('div', { class: 'role-banner' + (showImpostor ? ' impostor' : '') }, [
+    return el('div', { class: 'role-banner' + (showImpostor ? ' impostor' : '') + (compact ? ' compact' : '') }, [
       el('div', { class: 'role-left' }, [
         el('div', { class: 'role-emblem' }, [
           svgIcon(showImpostor ? 'flame' : 'eye', {
-            class: 'g-icon xl',
+            class: compact ? 'g-icon lg' : 'g-icon xl',
             palette: showImpostor ? 'crimson' : 'girgit',
           }),
         ]),
-        el('div', {}, [
+        el('div', { class: compact ? 'role-inline' : '' }, [
           el('div', {
             class: 'role-pill-hero' + (r.blindMode ? ' blind' : ''),
             text: r.blindMode ? 'BLIND MODE' : showImpostor ? 'THE GIRGIT' : 'SECRET AGENT',
@@ -880,11 +880,8 @@
         ]),
       ]),
       el('div', { class: 'role-meta' }, [
-        el('div', { text: 'Category' }),
+        el('span', { text: compact ? 'Category:' : 'Category' }),
         el('div', { class: 'role-meta-cat', text: r.category || state.category || '' }),
-        showImpostor && r.allyIds && r.allyIds.length > 1
-          ? el('div', { text: r.allyIds.length + ' Girgits — use Girgit Chat' })
-          : null,
       ]),
     ]);
   }
@@ -993,7 +990,8 @@
     const nodes = [];
 
     if (state.phase !== 'GAME_OVER') {
-      nodes.push(renderRoleBanner(state));
+      const useCompactRole = ['CLUE_TURNS', 'DISCUSSION', 'VOTING'].includes(state.phase);
+      nodes.push(renderRoleBanner(state, useCompactRole));
     }
 
     if (snapshot.cluePeek && state.mode === 'classic' && snapshot.myReveal && snapshot.myReveal.isImpostor) {
@@ -1171,45 +1169,42 @@
 
       let queueWrap = null;
       if (sequential && state.clueOrder && state.clueOrder.length > 0) {
-        const items = [];
-        state.clueOrder.forEach((uid, idx) => {
+        const items = state.clueOrder.map((uid, idx) => {
           const isDone = state.clues.some((c) => c.userId === uid);
           const isCurrent = state.currentClueUserId === uid;
-          items.push(
-            el(
-              'div',
-              { class: 'turn-step' + (isCurrent ? ' current' : isDone ? ' done' : '') },
-              [
-                el(
-                  'span',
-                  { class: 'turn-step-num' },
-                  isDone && !isCurrent
-                    ? [svgIcon('check', { class: 'g-icon xs', palette: 'emerald' })]
-                    : [String(idx + 1)]
-                ),
-                renderProfileChip(uid, { size: 'sm', avatar: false }),
-                isCurrent ? el('span', { class: 'turn-now-tag', text: 'Now' }) : null,
-              ]
-            )
+          return el(
+            'div',
+            { class: 'turn-step' + (isCurrent ? ' current' : isDone ? ' done' : '') },
+            [
+              el(
+                'span',
+                { class: 'turn-step-num' },
+                isDone && !isCurrent
+                  ? [svgIcon('check', { class: 'g-icon xs', palette: 'emerald' })]
+                  : [String(idx + 1)]
+              ),
+              renderProfileChip(uid, { size: 'sm', avatar: false }),
+              isCurrent ? el('span', { class: 'turn-now-tag', text: 'Now' }) : null,
+            ]
           );
-          if (idx < state.clueOrder.length - 1) {
-            items.push(svgIcon('arrowRight', { class: 'g-icon xs', palette: isDone ? 'emerald' : 'muted' }));
-          }
         });
 
         queueWrap = el('div', { class: 'turn-queue-wrap' }, [
           el('div', { class: 'turn-queue-label' }, [
             el('span', { text: 'Turn Order' }),
-            el('span', { text: state.clues.length + ' of ' + state.clueOrder.length + ' submitted' }),
+            el('span', { text: state.clues.length + ' / ' + state.clueOrder.length + ' done' }),
           ]),
           el('div', { class: 'turn-queue' }, items),
         ]);
       }
 
+      // Unified Side-by-Side Workspace: 3x3 Arena + Sequential Clue Turn ALWAYS visible together!
       nodes.push(
-        el('div', { class: arenaClass }, [heroHead, progressBar, actionBody, queueWrap])
+        el('div', { class: 'clue-workspace' }, [
+          renderWordBoard(state, false),
+          el('div', { class: arenaClass }, [heroHead, progressBar, actionBody, queueWrap]),
+        ])
       );
-      nodes.push(renderWordBoard(state, false));
       nodes.push(
         el('div', { class: 'card' }, [
           el('div', { class: 'card-title' }, [

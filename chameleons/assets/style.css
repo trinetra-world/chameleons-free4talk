@@ -1415,6 +1415,134 @@ body[data-mode="girgit"] .clue-text {
   box-shadow: 0 0 18px rgba(244, 63, 94, 0.22);
 }
 
+/* Compact Role Strip (keeps role bold & unmissable while leaving 3x3 Arena above the fold!) */
+.role-banner.compact {
+  padding: 9px 15px;
+  border-radius: 15px;
+  gap: 10px;
+}
+
+.role-banner.compact .role-emblem {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+
+.role-banner.compact .role-pill-hero {
+  font-size: 11.5px;
+  padding: 2px 10px;
+}
+
+.role-banner.compact .role-word {
+  font-size: clamp(17px, 2.2vw, 22px);
+  margin-top: 0;
+}
+
+.role-banner.compact .role-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.role-banner.compact .role-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+}
+
+.role-banner.compact .role-meta-cat {
+  font-size: 13.5px;
+  margin-top: 0;
+}
+
+/* Side-by-Side Clue Workspace — 3x3 Arena + Sequential Turn Spotlight ALWAYS visible together! */
+.clue-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(248px, 0.82fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.clue-workspace .board-arena {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 13px;
+}
+
+.clue-workspace .word-board {
+  flex: 1;
+}
+
+.clue-workspace .turn-arena {
+  padding: 13px 14px;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.clue-workspace .turn-emblem {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+
+.clue-workspace .turn-headline {
+  font-size: 15.5px;
+}
+
+.clue-workspace .turn-timer-badge {
+  font-size: 14px;
+  padding: 4px 10px;
+}
+
+.clue-workspace .turn-clue-form {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.clue-workspace .turn-clue-input {
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
+.clue-workspace .turn-queue {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.clue-workspace .turn-step {
+  padding: 5px 8px;
+  font-size: 11.5px;
+  min-width: 0;
+}
+
+.clue-workspace .turn-step .profile-chip {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 820px) {
+  .clue-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .clue-workspace .turn-clue-form {
+    flex-direction: row;
+  }
+  .clue-workspace .turn-queue {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .clue-workspace .turn-clue-form {
+    flex-direction: column;
+  }
+}
+
 /* ── Sequential Clue Turn Spotlight Arena ── */
 .turn-arena {
   position: relative;
