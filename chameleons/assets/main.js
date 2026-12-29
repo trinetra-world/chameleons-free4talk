@@ -988,16 +988,6 @@
       nodes.push(renderRoleBanner(state, useCompactRole));
     }
 
-    if (snapshot.cluePeek && state.mode === 'classic' && snapshot.myReveal && snapshot.myReveal.isImpostor) {
-      nodes.push(
-        el('div', { class: 'peek-box' }, [
-          svgIcon('eye', { class: 'g-icon md', palette: 'amber' }),
-          'Clue Peek — an Agent hinted',
-          el('span', { class: 'peek-word', text: snapshot.cluePeek.text }),
-        ])
-      );
-    }
-
     if (state.phase === 'ROLE_REVEAL') {
       const amReady = state.readyIds.includes(myId);
       nodes.push(
@@ -1114,14 +1104,36 @@
         }),
       ]);
 
-      // In Classic mode, show a dedicated Peek Waiting/Hint box right inside the Chameleon's card
-      const chameleonHintBox =
-        isChameleonClassic && state.settings.cluePeek && !already && !snapshot.cluePeek
-          ? el('div', { class: 'peek-waiting-box' }, [
+      // Dedicated Intercepted Hint Dossier right inside the Chameleon's card beside the 3x3 board
+      let chameleonHintBox = null;
+      if (isChameleonClassic && state.settings.cluePeek) {
+        if (snapshot.cluePeek) {
+          chameleonHintBox = el('div', { class: 'peek-hero' }, [
+            el('div', { class: 'peek-hero-head' }, [
               svgIcon('eye', { class: 'g-icon sm', palette: 'amber' }),
-              'Waiting for 1 random Agent hint so you can blend in...',
-            ])
-          : null;
+              'Clue Peek — 1 Random Agent',
+            ]),
+            el('div', { class: 'peek-hero-word', text: snapshot.cluePeek.text }),
+            el('div', {
+              class: 'peek-hero-sub',
+              text: already
+                ? 'Waiting for Discussion to reveal all clues.'
+                : 'Match this hint to the 3x3 board and write a believable clue.',
+            }),
+          ]);
+        } else if (!already) {
+          chameleonHintBox = el('div', { class: 'peek-hero waiting' }, [
+            el('div', { class: 'peek-hero-head' }, [
+              svgIcon('eye', { class: 'g-icon sm', palette: 'amber' }),
+              'Clue Peek — Intercepting',
+            ]),
+            el('div', {
+              class: 'peek-hero-sub',
+              text: 'Waiting for 1 random Agent to submit a hint...',
+            }),
+          ]);
+        }
+      }
 
       let actionBody = null;
       if (isMyTurn) {
