@@ -801,27 +801,28 @@
 
     // STEP 2: Selected Edition Setup (only that edition's settings + back button)
     const editionBar = el('div', { class: 'card setup-edition-bar' + (s.mode === 'girgit' ? ' girgit' : '') }, [
-      el('div', { class: 'setup-edition-left' }, [
-        el(
-          'button',
-          {
-            type: 'button',
-            class: 'back-editions-btn',
-            onClick: () => {
-              openDropdownKey = null;
-              draftSettings = {};
-              lobbyStep = 'picker';
-              render();
+        el('div', { class: 'setup-edition-left' }, [
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'back-editions-btn',
+              onClick: () => {
+                openDropdownKey = null;
+                draftSettings = {};
+                lobbyStep = 'picker';
+                render();
+              },
             },
-          },
-          [
-            svgIcon('arrowLeft', {
-              class: 'g-icon sm',
-              palette: [['0%', '#cbd5e1'], ['100%', '#cbd5e1']],
-            }),
-            el('span', { text: 'All Editions' }),
-          ]
-        ),
+            [
+              svgIcon('arrowLeft', {
+                class: 'g-icon sm',
+                palette: [['0%', '#cbd5e1'], ['100%', '#cbd5e1']],
+              }),
+              el('span', { text: 'All Editions' }),
+            ]
+          ),
+        ]),
         el('div', { class: 'setup-edition-identity' }, [
           svgIcon(s.mode === 'girgit' ? 'girgitArt' : 'classicArt', { class: 'setup-edition-art' }),
           el('div', { class: 'setup-edition-text' }, [
@@ -838,11 +839,12 @@
             }),
           ]),
         ]),
-      ]),
-      el('span', {
-        class: 'badge ' + (owner ? 'accent' : ''),
-        text: owner ? 'Host Control' : 'Waiting for Host',
-      }),
+        el('div', { class: 'setup-edition-right' }, [
+          el('span', {
+            class: 'badge ' + (owner ? 'accent' : ''),
+            text: owner ? 'Host Control' : 'Waiting for Host',
+          }),
+        ]),
     ]);
 
     const girgitHint = el('div', { class: 'field-hint-row' }, [
@@ -954,8 +956,10 @@
             },
           },
           [
-            svgIcon(c.icon, { class: 'g-icon xs', palette: active ? pal : 'muted' }),
-            c.name,
+            el('span', { class: 'cat-pill-icon' }, [
+              svgIcon(c.icon, { class: 'g-icon xs', palette: active ? pal : 'muted' }),
+            ]),
+            el('span', { class: 'cat-pill-label', text: c.name }),
           ]
         );
       })
@@ -964,66 +968,71 @@
     const canStart = state.players.length >= 3;
 
     return [
-      editionBar,
-      el('div', { class: 'card' + (openDropdownKey ? ' dd-open-layer' : '') }, [
-        el('div', { class: 'card-title' }, [
-          el('span', { class: 'card-title-left' }, [
-            svgIcon('grid', { class: 'g-icon sm', palette: 'blue' }),
-            'Match Settings',
+      el('div', { class: 'setup-shell' }, [
+        editionBar,
+        el('div', { class: 'card setup-card' + (openDropdownKey ? ' dd-open-layer' : '') }, [
+          el('div', { class: 'card-title' }, [
+            el('span', { class: 'card-title-left' }, [
+              svgIcon('grid', { class: 'g-icon sm', palette: 'blue' }),
+              'Match Settings',
+            ]),
           ]),
+          settingsGrid,
         ]),
-        settingsGrid,
-      ]),
-      el('div', { class: 'card' }, [
-        el('div', { class: 'card-title' }, [
-          el('span', { class: 'card-title-left' }, [
-            svgIcon('target', { class: 'g-icon sm', palette: pal }),
-            'Categories',
+        el('div', { class: 'card setup-card' }, [
+          el('div', { class: 'card-title' }, [
+            el('span', { class: 'card-title-left' }, [
+              svgIcon('target', { class: 'g-icon sm', palette: pal }),
+              'Categories',
+            ]),
+            el('span', { class: 'row-wrap' }, [
+              el('span', {
+                class: 'badge ' + (s.enabledCategories.length > 0 ? 'accent' : ''),
+                text:
+                  s.enabledCategories.length === 0
+                    ? 'All ' + catMeta.length + ' Active'
+                    : s.enabledCategories.length + ' Selected',
+              }),
+              owner && s.enabledCategories.length > 0
+                ? el('button', {
+                    type: 'button',
+                    class: 'mini-link-btn',
+                    text: 'Use All',
+                    onClick: () => engine.updateSettings({ enabledCategories: [] }),
+                  })
+                : null,
+            ]),
           ]),
-          el('span', { class: 'row-wrap' }, [
-            el('span', {
-              class: 'subtext',
-              text: s.enabledCategories.length === 0 ? 'All ' + catMeta.length + ' active' : s.enabledCategories.length + ' selected',
-            }),
-            owner && s.enabledCategories.length > 0
-              ? el('button', {
-                  type: 'button',
-                  class: 'mini-link-btn',
-                  text: 'Use All',
-                  onClick: () => engine.updateSettings({ enabledCategories: [] }),
-                })
-              : null,
-          ]),
+          catPills,
         ]),
-        catPills,
-      ]),
-      owner
-        ? el(
-            'button',
-            {
-              class: 'btn btn-primary btn-block',
-              disabled: !canStart,
-              onClick: () => {
-                // Commit any pending typed numeric settings before starting!
-                const patch = {};
-                if (draftSettings.roundCount !== undefined) patch.roundCount = Number(draftSettings.roundCount);
-                if (draftSettings.clueTimerSeconds !== undefined) patch.clueTimerSeconds = Number(draftSettings.clueTimerSeconds);
-                if (draftSettings.discussionSeconds !== undefined) patch.discussionSeconds = Number(draftSettings.discussionSeconds);
-                if (draftSettings.girgitCount !== undefined) patch.girgitCount = Number(draftSettings.girgitCount);
-                draftSettings = {};
-                if (Object.keys(patch).length > 0) engine.updateSettings(patch);
-                AudioFX.unlock();
-                engine.startGame();
+        owner
+          ? el(
+              'button',
+              {
+                class: 'btn btn-primary btn-block setup-start-btn',
+                disabled: !canStart,
+                onClick: () => {
+                  // Commit any pending typed numeric settings before starting!
+                  const patch = {};
+                  if (draftSettings.roundCount !== undefined) patch.roundCount = Number(draftSettings.roundCount);
+                  if (draftSettings.clueTimerSeconds !== undefined) patch.clueTimerSeconds = Number(draftSettings.clueTimerSeconds);
+                  if (draftSettings.discussionSeconds !== undefined) patch.discussionSeconds = Number(draftSettings.discussionSeconds);
+                  if (draftSettings.girgitCount !== undefined) patch.girgitCount = Number(draftSettings.girgitCount);
+                  draftSettings = {};
+                  if (Object.keys(patch).length > 0) engine.updateSettings(patch);
+                  AudioFX.unlock();
+                  engine.startGame();
+                },
               },
-            },
-            [
-              svgIcon('play', { class: 'g-icon sm', palette: s.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
-              canStart
-                ? 'Start Match (' + state.players.length + ' Players)'
-                : 'Need 3+ Players in App (' + state.players.length + '/3)',
-            ]
-          )
-        : el('div', { class: 'card empty-note', text: 'Waiting for the room OWNER to start the match...' }),
+              [
+                svgIcon('play', { class: 'g-icon sm', palette: s.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                canStart
+                  ? 'Start Match (' + state.players.length + ' Players)'
+                  : 'Need 3+ Players in App (' + state.players.length + '/3)',
+              ]
+            )
+          : el('div', { class: 'card empty-note', text: 'Waiting for the room OWNER to start the match...' }),
+      ]),
     ];
   }
 
