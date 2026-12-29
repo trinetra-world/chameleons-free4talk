@@ -2854,6 +2854,31 @@ body[data-mode="girgit"] .turn-now-tag {
   border-color: rgba(251, 113, 133, 0.45);
 }
 
+.elim-emblem.good {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.48);
+}
+
+.elim-card-classic.impostor-win {
+  border-color: rgba(251, 113, 133, 0.42);
+}
+
+.elim-card-classic.agents-win {
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+.elim-words-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.elim-voted-chip.innocent-out {
+  gap: 7px;
+}
+
 .elim-voted-row {
   display: inline-flex;
   align-items: center;

@@ -1349,6 +1349,7 @@
 
     if (
       state.phase !== 'GAME_OVER' &&
+      state.phase !== 'REVEAL' &&
       !(state.mode === 'girgit' && (state.phase === 'ROLE_REVEAL' || state.phase === 'ELIMINATION'))
     ) {
       const useCompactRole = ['CLUE_TURNS', 'DISCUSSION', 'VOTING'].includes(state.phase);
@@ -2028,47 +2029,91 @@
         return nodes;
       }
 
-      nodes.push(
-        el('div', { class: 'reveal-box' + (state.winner === 'impostors' ? ' impostor-win' : '') }, [
-          el('div', { class: 'row-wrap' }, [
-            svgIcon(state.winner === 'agents' ? 'shield' : 'chameleon', {
+      // Classic Chameleon REVEAL — centered card matching Modern Girgit ELIMINATION
+      const impostorWon = state.winner === 'impostors';
+      const innocentOut =
+        state.outcome === 'chameleon_escaped' && Boolean(state.lastEliminatedId);
+      const revealCard = el(
+        'div',
+        {
+          class:
+            'card study-card-girgit elim-card-girgit elim-card-classic' +
+            (impostorWon ? ' impostor-win' : ' agents-win'),
+        },
+        [
+          el('div', { class: 'elim-emblem' + (impostorWon ? ' bad' : ' good') }, [
+            svgIcon(impostorWon ? 'alert' : 'shield', {
               class: 'g-icon lg',
-              palette: state.winner === 'agents' ? 'emerald' : 'crimson',
+              palette: impostorWon ? 'crimson' : 'emerald',
             }),
-            el('div', { class: 'section-heading', text: outcomeLabel(state) }),
           ]),
+          el('div', { class: 'study-card-head' }, [
+            el('div', { class: 'section-heading study-heading', text: outcomeLabel(state) }),
+            el('p', {
+              class: 'subtext study-sub',
+              text: innocentOut
+                ? 'The real Chameleon blended in and escaped this round.'
+                : impostorWon
+                  ? 'The Chameleon escaped with the round points.'
+                  : 'Agents successfully unmasked the Chameleon.',
+            }),
+          ]),
+          state.lastEliminatedId
+            ? el('div', { class: 'elim-voted-row' }, [
+                el('span', { class: 'subtext', text: 'Voted out:' }),
+                el('span', { class: 'elim-voted-chip' + (innocentOut ? ' innocent-out' : '') }, [
+                  innocentOut
+                    ? renderEliminatedChip(state.lastEliminatedId, { size: 'sm' })
+                    : renderProfileChip(state.lastEliminatedId, { size: 'sm' }),
+                  innocentOut ? el('span', { class: 'out-badge-mini', text: 'Out' }) : null,
+                ]),
+              ])
+            : null,
           state.revealedSecretWord
-            ? el('div', { class: 'row-wrap' }, [
+            ? el('div', { class: 'elim-words-row' }, [
                 el('span', { class: 'badge accent', text: 'Secret: ' + state.revealedSecretWord }),
-                state.revealedDecoyWord
-                  ? el('span', { class: 'badge danger', text: 'Decoy: ' + state.revealedDecoyWord })
-                  : null,
                 state.chameleonGuess
                   ? el('span', { class: 'badge warn', text: 'Guess: ' + state.chameleonGuess })
                   : null,
               ])
             : null,
-          state.lastEliminatedId
-            ? el('div', { class: 'row-wrap' }, [
-                el('span', { class: 'subtext', text: 'Voted out:' }),
-                renderProfileChip(state.lastEliminatedId, { size: 'sm' }),
-              ])
-            : null,
-          owner
-            ? el(
-                'button',
-                { class: 'btn btn-primary', onClick: () => engine.nextRound() },
-                [
-                  svgIcon('arrowRight', { class: 'g-icon sm', palette: state.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
-                  'Next Round',
-                ]
-              )
-            : null,
-        ])
+          el('div', { class: 'study-actions' }, [
+            owner
+              ? el(
+                  'button',
+                  {
+                    class: 'btn btn-primary study-ready-btn',
+                    onClick: () => engine.nextRound(),
+                  },
+                  [
+                    svgIcon('arrowRight', {
+                      class: 'g-icon sm',
+                      palette: [['0%', '#03150d'], ['100%', '#064e3b']],
+                    }),
+                    'Next Round',
+                  ]
+                )
+              : el('span', {
+                  class: 'subtext',
+                  text: 'Waiting for the Host to start the next round...',
+                }),
+          ]),
+          el('div', { class: 'study-meta-strip' }, [
+            el('span', {
+              class: 'badge ' + (impostorWon ? 'danger' : 'accent'),
+              text: impostorWon ? 'Chameleon Escaped' : 'Agents Won Round',
+            }),
+            el('span', { class: 'badge', text: 'Round ' + state.round + ' of ' + state.totalRounds }),
+          ]),
+        ]
       );
-      nodes.push(renderWordBoard(state, false));
+
+      const shellNodes = [renderRoleBanner(state, true), revealCard];
+      const board = renderWordBoard(state, false);
+      if (board) shellNodes.push(board);
       const pastDiscuss = renderPastCluesCard(state);
-      if (pastDiscuss) nodes.push(pastDiscuss);
+      if (pastDiscuss) shellNodes.push(pastDiscuss);
+      nodes.push(el('div', { class: 'girgit-reveal-shell' }, shellNodes));
       return nodes;
     }
 
