@@ -587,6 +587,14 @@
             state.scoreDeltas[p.id] = 100;
           }
         });
+        state.history.push({
+          round: state.round,
+          category: state.category,
+          secretWord: secrets.secretWord,
+          decoyWord: secrets.girgitWordSummary,
+          impostorIds: secrets.girgitIds.slice(),
+          outcome: 'girgit_instant_win',
+        });
         clearTimer();
         state.phase = 'GAME_OVER';
         state.deadlineTs = null;
@@ -815,6 +823,8 @@
         round: state.round,
         category: state.category,
         secretWord: secrets.secretWord,
+        impostorIds: [secrets.chameleonId],
+        chameleonGuess: state.chameleonGuess,
         outcome: state.outcome,
       });
       state.phase = state.round >= state.totalRounds ? 'GAME_OVER' : 'REVEAL';
@@ -857,6 +867,9 @@
       state.history.push({
         round: state.round,
         category: state.category,
+        secretWord: secrets.secretWord,
+        decoyWord: secrets.girgitWordSummary,
+        impostorIds: secrets.girgitIds.slice(),
         eliminatedId,
         wasGirgit: isGirgitEliminated,
         outcome: state.outcome,
@@ -932,6 +945,9 @@
           });
           state.winner = 'impostors';
           state.outcome = 'girgit_guessed_word';
+          if (state.history.length > 0 && state.history[state.history.length - 1].round === state.round) {
+            state.history[state.history.length - 1].outcome = 'girgit_guessed_word';
+          }
           revealSecretsOnState();
           state.phase = 'GAME_OVER';
           broadcastState();
