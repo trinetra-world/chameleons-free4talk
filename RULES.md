@@ -22,6 +22,7 @@ These rules apply **strictly** to everything inside `free4talk/` and to the publ
   - Exception: **Encrypted Girgit Chat** (Modern Girgit aware impostors only) is allowed because Free4Talk has no private faction channel.
 - **Brand icon must match the main `chameleons` favicon exactly** (`client/public/favicon.svg`, mirrored in `free4talk/assets/favicon.svg` and rendered to exact 48×48 PNG `free4talk/icon.png`).
 - **Branch-first workflow:** All iterative updates inside `trinetra-world/chameleons-free4talk` must be committed and pushed to a **separate feature branch** (never directly to `main`). Only merge into `main` after explicit user approval.
+- **Single solid color rule (NO multi-color gradient text or blended buttons):** Never style text (`background-clip: text`), titles (like top-left `CHAMELEONS` / `MODERN GIRGIT`), buttons, tags, badges, or progress bars with multi-color combinations. Use **one simple, crisp, high-contrast solid color** everywhere (e.g. `#f8fafc` for brand/headings, `#22c55e` for Classic accent, `#ff6b35` for Girgit accent, `#f43f5e` for Chameleon/danger).
 - **No emojis anywhere in the UI or code.** Never use Unicode emoji characters (e.g. lizard, fire, eye, trophy, lock, speaker, clock, ghost, checkmark, warning, etc.) in HTML, CSS `content:`, JS strings, labels, chat placeholders, or buttons.
 - **Always use bespoke, high-gradient SVGs** from `assets/icons.js`. Every SVG must:
   - Use crisp `<linearGradient>` or `<radialGradient>` fills/strokes matching the active edition palette.
