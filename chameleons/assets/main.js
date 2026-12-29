@@ -36,6 +36,8 @@
   let playersOpen = false;
   let girgitChatOpen = false;
   let girgitChatSeenCount = 0;
+  let lobbyStep = 'picker'; // 'picker' | 'setup'
+  let lastLobbyStep = 'picker';
   let tickTimer = null;
   let lastPhaseSeen = null;
   let lastRenderedPhase = null;
@@ -533,15 +535,20 @@
       )
     );
 
+    const isPicker = state && state.phase === 'LOBBY' && lobbyStep === 'picker';
+
     return el('header', { class: 'topbar' }, [
       el('div', { class: 'brand' }, [
         el('div', { class: 'brand-mark' }, [
           svgIcon('faviconMark', { class: 'brand-favicon' }),
         ]),
         el('div', { class: 'brand-text' }, [
-          el('div', { class: 'brand-name', text: mode === 'girgit' ? 'MODERN GIRGIT' : 'CHAMELEONS' }),
+          el('div', {
+            class: 'brand-name',
+            text: isPicker ? 'CHAMELEONS' : mode === 'girgit' ? 'MODERN GIRGIT' : 'CHAMELEONS',
+          }),
           el('div', { class: 'brand-meta' }, [
-            el('span', { text: phaseLabel(state) }),
+            el('span', { text: isPicker ? 'Choose Edition' : phaseLabel(state) }),
             state && state.round > 0
               ? el('span', { text: '/ Round ' + state.round + ' of ' + state.totalRounds })
               : null,
@@ -699,7 +706,7 @@
     ]);
   }
 
-  // ── Lobby (Classic & Girgit Edition Picker with Gradient SVGs) ──────────
+  // ── Lobby: Two-Step Launcher (2 Big Edition Visuals → Edition Setup) ──
 
   function renderLobby(state) {
     const s = state.settings;
@@ -709,51 +716,133 @@
     const catMeta = Words.getCategoryMeta();
     const pal = activePalette(state);
 
-    const modeGrid = el('div', { class: 'mode-grid' }, [
-      el(
-        'button',
-        {
-          class: 'mode-card' + (s.mode === 'classic' ? ' active' : ''),
-          disabled: !owner,
-          onClick: () => {
-            openDropdownKey = null;
-            draftSettings = {};
-            engine.updateSettings({ mode: 'classic' });
+    const openEdition = (targetMode) => {
+      openDropdownKey = null;
+      playersOpen = false;
+      draftSettings = {};
+      if (owner && s.mode !== targetMode) {
+        engine.updateSettings({ mode: targetMode });
+      }
+      lobbyStep = 'setup';
+      render();
+    };
+
+    // STEP 1: ONLY two large side-by-side edition visual cards
+    if (lobbyStep === 'picker') {
+      return [
+        el('div', { class: 'edition-showcase' }, [
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'edition-hero classic' + (!owner && s.mode === 'classic' ? ' host-pick' : ''),
+              onClick: () => openEdition('classic'),
+            },
+            [
+              el('div', { class: 'edition-hero-top' }, [
+                !owner && s.mode === 'classic'
+                  ? el('span', { class: 'badge accent', text: 'Host Pick' })
+                  : el('span', { class: 'badge', text: 'Tabletop' }),
+              ]),
+              el('div', { class: 'edition-hero-art-wrap' }, [
+                svgIcon('classicArt', { class: 'edition-hero-art' }),
+              ]),
+              el('div', { class: 'edition-hero-body' }, [
+                el('div', { class: 'edition-hero-title', text: 'Classic Chameleon' }),
+                el('div', {
+                  class: 'edition-hero-desc',
+                  text: '3x3 grid arena, simultaneous clues, and 1 random hint peek for the Chameleon.',
+                }),
+              ]),
+              el('div', { class: 'edition-hero-cta' }, [
+                el('span', { text: owner ? 'Select & Configure' : 'View Settings' }),
+                svgIcon('arrowRight', {
+                  class: 'g-icon sm',
+                  palette: [['0%', '#04130b'], ['100%', '#04130b']],
+                }),
+              ]),
+            ]
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'edition-hero girgit' + (!owner && s.mode === 'girgit' ? ' host-pick' : ''),
+              onClick: () => openEdition('girgit'),
+            },
+            [
+              el('div', { class: 'edition-hero-top' }, [
+                !owner && s.mode === 'girgit'
+                  ? el('span', { class: 'badge decoy', text: 'Host Pick' })
+                  : el('span', { class: 'badge decoy', text: 'Decoy' }),
+              ]),
+              el('div', { class: 'edition-hero-art-wrap' }, [
+                svgIcon('girgitArt', { class: 'edition-hero-art' }),
+              ]),
+              el('div', { class: 'edition-hero-body' }, [
+                el('div', { class: 'edition-hero-title', text: 'Modern Girgit' }),
+                el('div', {
+                  class: 'edition-hero-desc',
+                  text: 'No word board — separate secret vs decoy word, 30s turns, and Girgit allies.',
+                }),
+              ]),
+              el('div', { class: 'edition-hero-cta' }, [
+                el('span', { text: owner ? 'Select & Configure' : 'View Settings' }),
+                svgIcon('arrowRight', {
+                  class: 'g-icon sm',
+                  palette: [['0%', '#ffffff'], ['100%', '#ffffff']],
+                }),
+              ]),
+            ]
+          ),
+        ]),
+      ];
+    }
+
+    // STEP 2: Selected Edition Setup (only that edition's settings + back button)
+    const editionBar = el('div', { class: 'card setup-edition-bar' + (s.mode === 'girgit' ? ' girgit' : '') }, [
+      el('div', { class: 'setup-edition-left' }, [
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 'back-editions-btn',
+            onClick: () => {
+              openDropdownKey = null;
+              draftSettings = {};
+              lobbyStep = 'picker';
+              render();
+            },
           },
-        },
-        [
-          svgIcon('classicArt', { class: 'mode-art' }),
-          el('div', { class: 'mode-card-head' }, [
-            el('div', { class: 'mode-card-title', text: 'Classic Chameleon' }),
-            s.mode === 'classic'
-              ? el('span', { class: 'badge accent', text: 'Selected' })
-              : el('span', { class: 'badge', text: 'Tabletop' }),
+          [
+            svgIcon('arrowLeft', {
+              class: 'g-icon sm',
+              palette: [['0%', '#cbd5e1'], ['100%', '#cbd5e1']],
+            }),
+            el('span', { text: 'All Editions' }),
+          ]
+        ),
+        el('div', { class: 'setup-edition-identity' }, [
+          svgIcon(s.mode === 'girgit' ? 'girgitArt' : 'classicArt', { class: 'setup-edition-art' }),
+          el('div', { class: 'setup-edition-text' }, [
+            el('div', {
+              class: 'setup-edition-title',
+              text: s.mode === 'girgit' ? 'Modern Girgit' : 'Classic Chameleon',
+            }),
+            el('div', {
+              class: 'setup-edition-sub',
+              text:
+                s.mode === 'girgit'
+                  ? 'Separate secret vs decoy word · Sequential turns · Girgit allies'
+                  : '3x3 grid arena · Simultaneous clues · 1 random hint peek',
+            }),
           ]),
-          el('div', { class: 'mode-card-desc', text: '3x3 grid arena, simultaneous clues, 1 random hint peek for the Chameleon.' }),
-        ]
-      ),
-      el(
-        'button',
-        {
-          class: 'mode-card girgit' + (s.mode === 'girgit' ? ' active' : ''),
-          disabled: !owner,
-          onClick: () => {
-            openDropdownKey = null;
-            draftSettings = {};
-            engine.updateSettings({ mode: 'girgit' });
-          },
-        },
-        [
-          svgIcon('girgitArt', { class: 'mode-art' }),
-          el('div', { class: 'mode-card-head' }, [
-            el('div', { class: 'mode-card-title', text: 'Modern Girgit' }),
-            s.mode === 'girgit'
-              ? el('span', { class: 'badge accent', text: 'Selected' })
-              : el('span', { class: 'badge decoy', text: 'Decoy' }),
-          ]),
-          el('div', { class: 'mode-card-desc', text: 'No word board — separate secret vs decoy word, 30s turns, Girgits see allies.' }),
-        ]
-      ),
+        ]),
+      ]),
+      el('span', {
+        class: 'badge ' + (owner ? 'accent' : ''),
+        text: owner ? 'Host Control' : 'Waiting for Host',
+      }),
     ]);
 
     const girgitHint = el('div', { class: 'field-hint-row' }, [
@@ -875,16 +964,7 @@
     const canStart = state.players.length >= 3;
 
     return [
-      el('div', { class: 'card' }, [
-        el('div', { class: 'card-title' }, [
-          el('span', { class: 'card-title-left' }, [
-            svgIcon('sparkles', { class: 'g-icon sm', palette: pal }),
-            'Choose Edition',
-          ]),
-          el('span', { class: 'badge ' + (owner ? 'accent' : ''), text: owner ? 'Host Control' : 'Waiting for Host' }),
-        ]),
-        modeGrid,
-      ]),
+      editionBar,
       el('div', { class: 'card' + (openDropdownKey ? ' dd-open-layer' : '') }, [
         el('div', { class: 'card-title' }, [
           el('span', { class: 'card-title-left' }, [
@@ -2157,9 +2237,15 @@
 
   function render() {
     const state = snapshot.state;
-    const mode = state ? state.mode : 'classic';
+    const rawMode = state ? state.mode : 'classic';
+    const isLobbyPicker = Boolean(state && state.phase === 'LOBBY' && lobbyStep === 'picker');
+    const mode = isLobbyPicker ? 'classic' : rawMode;
     if (document.body.getAttribute('data-mode') !== mode) {
       document.body.setAttribute('data-mode', mode);
+    }
+    const stepAttr = state && state.phase === 'LOBBY' ? lobbyStep : 'active';
+    if (document.body.getAttribute('data-lobby-step') !== stepAttr) {
+      document.body.setAttribute('data-lobby-step', stepAttr);
     }
 
     if (!previewMode && !bridge.inIframe) {
@@ -2197,10 +2283,19 @@
     const prevStage = appRoot.querySelector('.stage');
     const prevScroll = prevStage ? prevStage.scrollTop : 0;
 
-    // Only play entrance animation when phase or edition actually changes (eliminates flashing!)
-    const phaseChanged = state.phase !== lastRenderedPhase || mode !== lastRenderedMode;
+    // Reset lobby to two-card picker when returning from a finished match to LOBBY
+    if (state.phase === 'LOBBY' && lastRenderedPhase && lastRenderedPhase !== 'LOBBY') {
+      lobbyStep = 'picker';
+    }
+
+    // Only play entrance animation when phase, edition, or lobby step actually changes (eliminates flashing!)
+    const phaseChanged =
+      state.phase !== lastRenderedPhase ||
+      mode !== lastRenderedMode ||
+      (state.phase === 'LOBBY' && lobbyStep !== lastLobbyStep);
     lastRenderedPhase = state.phase;
     lastRenderedMode = mode;
+    lastLobbyStep = lobbyStep;
 
     const frag = document.createDocumentFragment();
 
