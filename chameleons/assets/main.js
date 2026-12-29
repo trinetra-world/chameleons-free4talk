@@ -2109,8 +2109,6 @@
       );
 
       const shellNodes = [renderRoleBanner(state, true), revealCard];
-      const board = renderWordBoard(state, false);
-      if (board) shellNodes.push(board);
       const pastDiscuss = renderPastCluesCard(state);
       if (pastDiscuss) shellNodes.push(pastDiscuss);
       nodes.push(el('div', { class: 'girgit-reveal-shell' }, shellNodes));
