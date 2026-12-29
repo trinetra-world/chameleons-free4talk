@@ -2310,7 +2310,7 @@
               onClick: () => startSoloPreview(),
             },
             [
-              svgIcon('play', { class: 'g-icon sm', palette: s.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
+              svgIcon('play', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
               'Launch Solo Preview',
             ]
           ),
