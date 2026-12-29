@@ -2362,11 +2362,9 @@
       function recapBadge(outcome) {
         switch (outcome) {
           case 'chameleon_caught':
-            return { cls: 'caught', text: isClassic ? 'Caught · +50' : 'Caught' };
           case 'girgit_eliminated':
             return { cls: 'caught', text: 'Caught' };
           case 'chameleon_caught_but_guessed':
-            return { cls: 'guessed', text: 'Guessed · +100' };
           case 'girgit_guessed_word':
             return { cls: 'guessed', text: 'Guessed' };
           case 'girgit_instant_win':
@@ -2375,7 +2373,6 @@
             return { cls: 'tie', text: 'Tie' };
           case 'tie_chameleon_escaped':
           case 'chameleon_escaped':
-            return { cls: 'escaped', text: isClassic ? 'Escaped · +100' : 'Escaped' };
           case 'agent_eliminated':
             return { cls: 'escaped', text: 'Escaped' };
           default:
@@ -2386,90 +2383,198 @@
       const roundsLabel =
         historyList.length + (historyList.length === 1 ? ' Round' : ' Rounds');
 
-      // 1. Hero Scoreboard Header (accurate match champion/tie + live player chips + round record!)
-      const headerCls =
-        'summary-header' +
-        (isClassic ? ' classic-summary' + (isTieMatch ? ' is-tie' : ' is-champ') : impostorWin ? ' impostor-win' : '');
+      // ── Classic Chameleon: Clean, Simple, Centered Leaderboard ──────────
+      if (isClassic) {
+        const subParts = [
+          winners.length > 0
+            ? maxScore + (isTieMatch ? ' pts each' : ' pts')
+            : 'Match complete',
+          'Agents ' + agentRoundWins + ' – ' + chamRoundWins + ' Chameleon',
+        ];
 
-      const summaryHeaderLeft = isClassic
-        ? el('div', { class: 'summary-header-left' }, [
-            el('div', { class: 'summary-icon-badge classic-champ-badge' }, [
-              svgIcon(isTieMatch ? 'users' : 'crown', {
-                class: 'g-icon lg',
-                palette: 'gold',
-              }),
-            ]),
-            el('div', { class: 'summary-meta-col' }, [
-              el('div', {
-                class: 'summary-kicker',
-                text: 'Match Complete — ' + roundsLabel,
-              }),
-              el('h2', {
-                class: 'summary-title',
-                text:
-                  winners.length === 0
-                    ? 'Match Finished'
-                    : isTieMatch
-                    ? 'Tie for 1st Place!'
-                    : 'Match Champion',
-              }),
-              winners.length > 0
-                ? el(
-                    'div',
-                    { class: 'summary-winners-row' },
-                    winners.map((w) =>
-                      el('span', { class: 'summary-winner-chip' }, [
-                        renderProfileChip(w.id, { size: 'sm' }),
+        const hero = el('div', { class: 'cl-lb-hero' }, [
+          el('div', { class: 'cl-lb-emblem' }, [
+            svgIcon(isTieMatch ? 'users' : 'crown', {
+              class: 'g-icon md',
+              palette: 'gold',
+            }),
+          ]),
+          el('div', { class: 'cl-lb-eyebrow', text: 'Classic · ' + roundsLabel }),
+          el('h2', {
+            class: 'cl-lb-title',
+            text:
+              winners.length === 0
+                ? 'Game Over'
+                : isTieMatch
+                ? 'Tie for 1st Place'
+                : 'Champion',
+          }),
+          winners.length > 0
+            ? el(
+                'div',
+                { class: 'cl-lb-winners' },
+                winners.map((w) =>
+                  el('span', { class: 'cl-lb-winner-item' }, [
+                    renderProfileChip(w.id, { size: 'lg' }),
+                  ])
+                )
+              )
+            : null,
+          el('p', { class: 'cl-lb-summary', text: subParts.join('  ·  ') }),
+        ]);
+
+        const standingsCard = el('div', { class: 'cl-lb-card' }, [
+          el('div', { class: 'cl-lb-card-head' }, [
+            el('span', { text: 'Standings' }),
+            el('span', { text: sorted.length + ' players' }),
+          ]),
+          el(
+            'div',
+            { class: 'cl-lb-list' },
+            sorted.map((p, idx) => {
+              const rank = ranks[idx];
+              const isLeader = rank === 1 && maxScore > 0;
+              const st = playerStats[p.id];
+              const noteParts = [];
+              if (st) {
+                if (st.chamWins > 0) noteParts.push(st.chamWins + ' Cham');
+                if (st.agentWins > 0) noteParts.push(st.agentWins + ' Agent');
+              }
+              const totalWins = st ? st.chamWins + st.agentWins : 0;
+              const noteText =
+                noteParts.length > 0
+                  ? noteParts.join(' · ') + (totalWins === 1 ? ' win' : ' wins')
+                  : '0 wins';
+
+              return el('div', { class: 'cl-lb-row rank-' + rank + (isLeader ? ' leader' : '') }, [
+                el('span', { class: 'cl-lb-rank', text: String(rank) }),
+                el('div', { class: 'cl-lb-player' }, [
+                  renderProfileChip(p.id, { size: isLeader ? 'lg' : 'sm' }),
+                  isLeader
+                    ? el('span', { class: 'cl-lb-crown', title: isTieMatch ? 'Tied 1st' : '1st place' }, [
+                        svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }),
                       ])
-                    )
-                  )
-                : null,
-              el('div', { class: 'summary-stats-strip' }, [
-                el('span', {
-                  class: 'badge warn',
-                  text: isTieMatch
-                    ? maxScore + ' pts each'
-                    : 'Top: ' + maxScore + ' pts',
-                }),
-                el('span', {
-                  class: 'badge accent',
-                  text: 'Agents ' + agentRoundWins + ' – ' + chamRoundWins + ' Chameleon',
-                }),
-                sorted.length > 0
-                  ? el('span', { class: 'badge', text: sorted.length + ' players' })
-                  : null,
-              ]),
-            ]),
+                    : null,
+                ]),
+                el('span', { class: 'cl-lb-note', text: noteText }),
+                el('div', { class: 'cl-lb-score' }, [
+                  el('strong', { text: String(p.score) }),
+                  el('span', { text: 'pts' }),
+                ]),
+              ]);
+            })
+          ),
+        ]);
+
+        const recapCard =
+          historyList.length > 0
+            ? el('div', { class: 'cl-lb-card' }, [
+                el('div', { class: 'cl-lb-card-head' }, [
+                  el('span', { text: 'Rounds' }),
+                  el('span', { text: roundsLabel }),
+                ]),
+                el(
+                  'div',
+                  { class: 'cl-lb-list' },
+                  historyList.map((h) => {
+                    const badge = recapBadge(h.outcome);
+                    const impIds = Array.isArray(h.impostorIds) ? h.impostorIds : [];
+                    const isTimeoutGuess = h.chameleonGuess === '(timed out)';
+                    const metaBits = [];
+                    if (h.category) metaBits.push(h.category);
+                    if (h.chameleonGuess) {
+                      metaBits.push(
+                        isTimeoutGuess
+                          ? 'Timed out'
+                          : h.outcome === 'chameleon_caught'
+                          ? 'Missed ' + h.chameleonGuess
+                          : 'Guessed ' + h.chameleonGuess
+                      );
+                    }
+                    return el('div', { class: 'cl-recap-row' }, [
+                      el('span', { class: 'cl-recap-num', text: 'R' + h.round }),
+                      el('div', { class: 'cl-recap-word' }, [
+                        el('strong', { text: h.secretWord || '—' }),
+                        metaBits.length > 0
+                          ? el('span', { class: 'cl-recap-meta', text: metaBits.join(' · ') })
+                          : null,
+                      ]),
+                      el(
+                        'div',
+                        { class: 'cl-recap-cham' },
+                        impIds.length > 0
+                          ? [
+                              el('span', { class: 'cl-recap-tag', text: 'Cham' }),
+                              ...impIds.map((id) =>
+                                renderProfileChip(id, { size: 'sm', avatar: false })
+                              ),
+                            ]
+                          : []
+                      ),
+                      el('span', { class: 'cl-recap-status ' + badge.cls, text: badge.text }),
+                    ]);
+                  })
+                ),
+              ])
+            : null;
+
+        const footerAction = el('div', { class: 'cl-lb-actions' }, [
+          owner
+            ? el(
+                'button',
+                { class: 'btn btn-primary cl-lb-play-btn', onClick: () => engine.playAgain() },
+                [
+                  svgIcon('refresh', {
+                    class: 'g-icon sm',
+                    palette: [['0%', '#03150d'], ['100%', '#064e3b']],
+                  }),
+                  'Play Again',
+                ]
+              )
+            : el('span', { class: 'cl-lb-waiting', text: 'Waiting for Host to start a new game' }),
+        ]);
+
+        nodes.push(
+          el('div', { class: 'cl-lb-shell' }, [
+            hero,
+            standingsCard,
+            footerAction,
+            recapCard,
           ])
-        : el('div', { class: 'summary-header-left' }, [
-            el('div', { class: 'summary-icon-badge' }, [
-              svgIcon(impostorWin ? 'chameleon' : 'trophy', {
-                class: 'g-icon lg',
-                palette: impostorWin ? 'crimson' : 'gold',
-              }),
-            ]),
-            el('div', { class: 'summary-meta-col' }, [
-              el('div', {
-                class: 'summary-kicker',
-                text: 'Match Complete — ' + roundsLabel,
-              }),
-              el('h2', {
-                class: 'summary-title',
-                text: state.winner === 'agents' ? 'Agents Win' : 'Girgits Win',
-              }),
-              el('p', {
-                class: 'summary-sub',
-                text: sorted[0]
-                  ? (winners.length > 1
-                      ? 'Top score tied: ' + maxScore + ' pts each'
-                      : 'Top score: ' + maxScore + ' pts')
-                  : outcomeLabel(state),
-              }),
-            ]),
-          ]);
+        );
+        return nodes;
+      }
+
+      // ── Modern Girgit: Keep existing layout intact ──────────────────────
+      const summaryHeaderLeft = el('div', { class: 'summary-header-left' }, [
+        el('div', { class: 'summary-icon-badge' }, [
+          svgIcon(impostorWin ? 'chameleon' : 'trophy', {
+            class: 'g-icon lg',
+            palette: impostorWin ? 'crimson' : 'gold',
+          }),
+        ]),
+        el('div', { class: 'summary-meta-col' }, [
+          el('div', {
+            class: 'summary-kicker',
+            text: 'Match Complete — ' + roundsLabel,
+          }),
+          el('h2', {
+            class: 'summary-title',
+            text: state.winner === 'agents' ? 'Agents Win' : 'Girgits Win',
+          }),
+          el('p', {
+            class: 'summary-sub',
+            text: sorted[0]
+              ? (winners.length > 1
+                  ? 'Top score tied: ' + maxScore + ' pts each'
+                  : 'Top score: ' + maxScore + ' pts')
+              : outcomeLabel(state),
+          }),
+        ]),
+      ]);
 
       nodes.push(
-        el('div', { class: headerCls }, [
+        el('div', { class: 'summary-header' + (impostorWin ? ' impostor-win' : '') }, [
           summaryHeaderLeft,
           el('div', { class: 'summary-actions' }, [
             owner
@@ -2479,10 +2584,7 @@
                   [
                     svgIcon('refresh', {
                       class: 'g-icon sm',
-                      palette:
-                        state.mode === 'girgit'
-                          ? [['0%', '#ffffff'], ['100%', '#e0e7ff']]
-                          : [['0%', '#03150d'], ['100%', '#064e3b']],
+                      palette: [['0%', '#ffffff'], ['100%', '#e0e7ff']],
                     }),
                     'Play Again',
                   ]
@@ -2492,7 +2594,6 @@
         ])
       );
 
-      // 2. Single Crisp Final Leaderboard (competition ranks, tie crowns, & Classic breakdown chips)
       nodes.push(
         el('div', { class: 'lb-card' }, [
           el('div', { class: 'lb-card-head' }, [
@@ -2500,11 +2601,7 @@
               svgIcon('trophy', { class: 'g-icon sm', palette: 'gold' }),
               'Final Standings',
             ]),
-            el('span', {
-              text: isClassic
-                ? sorted.length + ' Players • ' + roundsLabel
-                : sorted.length + ' Players',
-            }),
+            el('span', { text: sorted.length + ' Players' }),
           ]),
           el(
             'div',
@@ -2513,31 +2610,6 @@
               const rank = ranks[idx];
               const isLeader = rank === 1 && maxScore > 0;
               const barPct = p.score > 0 ? Math.max(8, Math.round((p.score / topScore) * 100)) : 0;
-              const st = playerStats[p.id];
-              const breakdownChips = [];
-              if (isClassic && st) {
-                if (st.chamWins > 0) {
-                  breakdownChips.push(
-                    el('span', {
-                      class: 'lb-stat-pill cham',
-                      text: st.chamWins + '× Cham win' + (st.chamWins > 1 ? 's' : ''),
-                    })
-                  );
-                }
-                if (st.agentWins > 0) {
-                  breakdownChips.push(
-                    el('span', {
-                      class: 'lb-stat-pill agent',
-                      text: st.agentWins + '× Agent win' + (st.agentWins > 1 ? 's' : ''),
-                    })
-                  );
-                }
-                if (breakdownChips.length === 0) {
-                  breakdownChips.push(
-                    el('span', { class: 'lb-stat-pill muted', text: '0 round wins' })
-                  );
-                }
-              }
 
               return el('div', { class: 'lb-row rank-' + rank + (isLeader ? ' is-leader' : '') }, [
                 el('span', { class: 'lb-rank', text: String(rank) }),
@@ -2547,13 +2619,10 @@
                     isLeader
                       ? el('span', { class: 'lb-winner-tag' }, [
                           svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }),
-                          isTieMatch ? 'Tied 1st' : 'Champ',
+                          '1st',
                         ])
                       : null,
                   ]),
-                  breakdownChips.length > 0
-                    ? el('div', { class: 'lb-stat-row' }, breakdownChips)
-                    : null,
                 ]),
                 el('div', { class: 'lb-bar-track' }, [
                   el('div', { class: 'lb-bar-fill', style: 'width:' + barPct + '%;' }),
@@ -2568,7 +2637,6 @@
         ])
       );
 
-      // 3. Instant 5-Second Match Recap (one crisp line per round: Round | Word & Guess | Impostor | Outcome)
       if (historyList.length > 0) {
         nodes.push(
           el('div', { class: 'lb-card' }, [
@@ -2585,7 +2653,6 @@
               historyList.map((h) => {
                 const badge = recapBadge(h.outcome);
                 const impIds = Array.isArray(h.impostorIds) ? h.impostorIds : [];
-                const isTimeoutGuess = h.chameleonGuess === '(timed out)';
                 return el('div', { class: 'recap-row' }, [
                   el('span', { class: 'recap-round', text: 'R' + h.round }),
                   el('div', { class: 'recap-word-col' }, [
@@ -2598,21 +2665,6 @@
                       h.decoyWord
                         ? el('span', { class: 'recap-decoy', text: 'Decoy: ' + h.decoyWord })
                         : null,
-                      isClassic && h.chameleonGuess
-                        ? el('span', { class: 'recap-cat-dot', text: '•' })
-                        : null,
-                      isClassic && h.chameleonGuess
-                        ? el('span', {
-                            class:
-                              'recap-guess' +
-                              (isTimeoutGuess || h.outcome === 'chameleon_caught' ? ' timeout' : ''),
-                            text: isTimeoutGuess
-                              ? 'Guess timed out'
-                              : h.outcome === 'chameleon_caught'
-                              ? 'Missed: ' + h.chameleonGuess
-                              : 'Guess: ' + h.chameleonGuess,
-                          })
-                        : null,
                     ]),
                   ]),
                   el(
@@ -2620,10 +2672,7 @@
                     { class: 'recap-impostor' },
                     impIds.length > 0
                       ? [
-                          el('span', {
-                            class: 'recap-role-lbl',
-                            text: state.mode === 'girgit' ? 'Girgit' : 'Chameleon',
-                          }),
+                          el('span', { class: 'recap-role-lbl', text: 'Girgit' }),
                           ...impIds.map((id) => renderProfileChip(id, { size: 'sm', avatar: false })),
                         ]
                       : [el('span', { class: 'recap-cat', text: '—' })]
