@@ -1961,6 +1961,346 @@ body[data-mode="girgit"] .turn-now-tag {
   flex: 1;
 }
 
+/* ── Final Round & Podium Leaderboard Showcase (v9) ── */
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 90;
+}
+
+.gameover-hero {
+  position: relative;
+  border-radius: 22px;
+  padding: 20px 20px 18px;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 0%, rgba(250, 204, 21, 0.2), transparent 68%),
+    radial-gradient(ellipse 65% 55% at 15% 100%, rgba(16, 185, 129, 0.2), transparent 65%),
+    linear-gradient(165deg, rgba(15, 23, 42, 0.96), rgba(6, 11, 18, 0.98));
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    0 0 40px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(254, 240, 138, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.gameover-hero.impostor-win {
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 0%, rgba(244, 63, 94, 0.28), transparent 68%),
+    radial-gradient(ellipse 65% 55% at 85% 100%, rgba(245, 158, 11, 0.18), transparent 65%),
+    linear-gradient(165deg, rgba(30, 12, 22, 0.96), rgba(8, 10, 16, 0.98));
+  border-color: rgba(251, 113, 133, 0.58);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.58),
+    0 0 42px rgba(244, 63, 94, 0.22),
+    inset 0 1px 0 rgba(254, 205, 211, 0.18);
+}
+
+.gameover-trophy-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.gameover-trophy-ring {
+  width: 66px;
+  height: 66px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.26), rgba(180, 83, 9, 0.12));
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 0 32px rgba(245, 158, 11, 0.38);
+}
+
+.gameover-hero-title {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #fef08a 0%, #ffffff 42%, #6ee7b7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gameover-hero.impostor-win .gameover-hero-title {
+  background: linear-gradient(90deg, #fde68a 0%, #ffffff 46%, #fda4af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gameover-winner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  color: #a7f3d0;
+}
+
+.gameover-hero.impostor-win .gameover-winner-pill {
+  background: rgba(244, 63, 94, 0.24);
+  border-color: rgba(251, 113, 133, 0.65);
+  color: #fecdd3;
+}
+
+/* Olympic 3-Step Champion Podium */
+.podium-stage {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+@media (max-width: 500px) {
+  .podium-stage { gap: 6px; }
+}
+
+.podium-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.podium-avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.podium-crown {
+  margin-bottom: -2px;
+  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.7));
+}
+
+.podium-name {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.podium-block {
+  width: 100%;
+  border-radius: 14px 14px 10px 10px;
+  padding: 12px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.podium-col.rank-1 .podium-block {
+  min-height: 112px;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.42), rgba(120, 53, 15, 0.48));
+  border-color: rgba(253, 224, 71, 0.7);
+  box-shadow: 0 0 32px rgba(245, 158, 11, 0.26), inset 0 1px 0 rgba(254, 240, 138, 0.42);
+}
+
+.podium-col.rank-2 .podium-block {
+  min-height: 86px;
+  background: linear-gradient(180deg, rgba(203, 213, 225, 0.28), rgba(51, 65, 85, 0.48));
+  border-color: rgba(226, 232, 240, 0.5);
+}
+
+.podium-col.rank-3 .podium-block {
+  min-height: 70px;
+  background: linear-gradient(180deg, rgba(251, 146, 60, 0.3), rgba(124, 45, 18, 0.44));
+  border-color: rgba(253, 186, 116, 0.5);
+}
+
+.podium-rank-num {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.podium-col.rank-1 .podium-rank-num {
+  font-size: 30px;
+  color: #fef08a;
+  text-shadow: 0 0 16px rgba(245, 158, 11, 0.65);
+}
+
+.podium-score {
+  font-size: 13.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+}
+
+.podium-champ-tag {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fef08a, #f59e0b);
+  color: #1c1003;
+}
+
+/* Secret Reveal Dossier Cards */
+.final-reveal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 9px;
+}
+
+.final-stat-tile {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(30, 41, 59, 0.68);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.final-stat-tile.secret {
+  border-color: var(--accent-border);
+  background: rgba(6, 78, 59, 0.25);
+}
+
+.final-stat-tile.impostor {
+  border-color: var(--danger-border);
+  background: rgba(136, 19, 55, 0.24);
+}
+
+.final-stat-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.final-stat-val {
+  font-size: 17px;
+  font-weight: 900;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+/* Full Standings Table with Score Share Bars */
+.standings-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) minmax(70px, 130px) 74px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.62);
+  border: 1px solid rgba(100, 116, 139, 0.22);
+}
+
+.standings-row.first {
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.25), rgba(30, 41, 59, 0.72));
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+.score-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #2dd4bf);
+}
+
+.standings-row.first .score-bar-fill {
+  background: linear-gradient(90deg, #f59e0b, #fef08a);
+}
+
+.standings-pts {
+  text-align: right;
+  font-weight: 900;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  color: #6ee7b7;
+}
+
+.standings-row.first .standings-pts {
+  color: #fde68a;
+}
+
+@media (max-width: 520px) {
+  .standings-row {
+    grid-template-columns: 28px minmax(0, 1fr) 66px;
+  }
+  .standings-row .score-bar-track {
+    display: none;
+  }
+}
+
+/* Round History Recap Pills */
+.history-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 7px;
+}
+
+.history-chip {
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.history-chip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.history-chip-word {
+  font-weight: 900;
+  font-size: 14px;
+  color: #e2e8f0;
+}
+
 /* ── Reveal / Game Over Podium (NO unconditional animation) ── */
 .reveal-box {
   border-radius: 18px;

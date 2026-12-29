@@ -237,13 +237,94 @@
     return state && state.mode === 'girgit' ? 'girgit' : 'emerald';
   }
 
+  // ── Zero-Dependency One-Shot Confetti Burst (fires once on GAME_OVER) ───
+
+  let confettiAnimId = null;
+
+  function fireCelebrationConfetti(impostorWin) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const old = document.querySelector('.confetti-canvas');
+    if (old) old.remove();
+    if (confettiAnimId) {
+      cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      canvas.remove();
+      return;
+    }
+
+    const colors = impostorWin
+      ? ['#fb7185', '#f43f5e', '#fbbf24', '#fde68a', '#ffffff']
+      : ['#34d399', '#2dd4bf', '#60a5fa', '#fef08a', '#ffffff'];
+
+    const pieces = Array.from({ length: 85 }, () => ({
+      x: canvas.width * (0.25 + Math.random() * 0.5),
+      y: canvas.height * 0.28,
+      vx: (Math.random() - 0.5) * 11,
+      vy: -6 - Math.random() * 9,
+      size: 5 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.25,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1,
+    }));
+
+    let frame = 0;
+    function step() {
+      frame += 1;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = 0;
+      pieces.forEach((p) => {
+        p.vy += 0.24;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.vx *= 0.99;
+        if (frame > 55) p.life -= 0.02;
+        if (p.life > 0 && p.y < canvas.height + 24) {
+          alive += 1;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+      });
+      if (alive > 0 && frame < 150) {
+        confettiAnimId = requestAnimationFrame(step);
+      } else {
+        confettiAnimId = null;
+        canvas.remove();
+      }
+    }
+    confettiAnimId = requestAnimationFrame(step);
+  }
+
   // ── Audio & Timer Ticker ────────────────────────────────────────────────
 
   function handlePhaseSound(state) {
     if (!state || state.phase === lastPhaseSeen) return;
     lastPhaseSeen = state.phase;
     lastTickSecond = null;
-    if (state.phase === 'ROLE_REVEAL' || state.phase === 'CLUE_TURNS') {
+    if (state.phase === 'LOBBY') {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      const old = document.querySelector('.confetti-canvas');
+      if (old) old.remove();
+    } else if (state.phase === 'ROLE_REVEAL' || state.phase === 'CLUE_TURNS') {
       AudioFX.ding();
     } else if (state.phase === 'VOTING') {
       AudioFX.pop();
@@ -257,6 +338,9 @@
         (state.winner === 'agents' && !iAmImpostor);
       if (won) AudioFX.win();
       else AudioFX.lose();
+      if (bridge.getDisplayMode() !== 'MINIMIZED') {
+        fireCelebrationConfetti(state.winner === 'impostors');
+      }
     }
   }
 
@@ -1500,64 +1584,184 @@
 
     if (state.phase === 'GAME_OVER') {
       const sorted = state.players.slice().sort((a, b) => b.score - a.score);
-      nodes.push(
-        el('div', { class: 'reveal-box' + (state.winner === 'impostors' ? ' impostor-win' : '') }, [
-          el('div', { class: 'row-wrap' }, [
-            svgIcon('trophy', { class: 'g-icon xl', palette: 'gold' }),
-            el('div', {}, [
-              el('h2', { class: 'game-over-title', text: 'Game Over' }),
-              el('div', {
-                class: 'badge ' + (state.winner === 'agents' ? 'accent' : 'danger'),
-                text: state.winner === 'agents' ? 'Agents Victory' : state.mode === 'girgit' ? 'Girgits Victory' : 'Chameleon Victory',
-              }),
+      const topScore = Math.max(1, sorted[0] ? sorted[0].score : 1);
+      const impostorWin = state.winner === 'impostors';
+
+      // Build Olympic 2nd - 1st - 3rd Podium
+      const podiumOrder = [
+        sorted[1] ? { p: sorted[1], rank: 2 } : null,
+        sorted[0] ? { p: sorted[0], rank: 1 } : null,
+        sorted[2] ? { p: sorted[2], rank: 3 } : null,
+      ].filter(Boolean);
+
+      const podiumNode = el(
+        'div',
+        { class: 'podium-stage' },
+        podiumOrder.map(({ p, rank }) =>
+          el('div', { class: 'podium-col rank-' + rank }, [
+            el('div', { class: 'podium-avatar-wrap' }, [
+              rank === 1
+                ? svgIcon('crown', { class: 'g-icon lg podium-crown', palette: 'gold' })
+                : null,
+              el('div', { class: 'podium-name' }, [
+                renderProfileChip(p.id, { size: rank === 1 ? 'lg' : 'sm', avatar: true }),
+              ]),
             ]),
+            el('div', { class: 'podium-block' }, [
+              rank === 1 ? el('span', { class: 'podium-champ-tag', text: 'Champion' }) : null,
+              el('div', { class: 'podium-rank-num', text: '#' + rank }),
+              el('div', { class: 'podium-score', text: p.score + ' pts' }),
+            ]),
+          ])
+        )
+      );
+
+      nodes.push(
+        el('div', { class: 'gameover-hero' + (impostorWin ? ' impostor-win' : '') }, [
+          el('div', { class: 'gameover-trophy-row' }, [
+            svgIcon('sparkles', { class: 'g-icon md', palette: impostorWin ? 'crimson' : 'emerald' }),
+            el('div', { class: 'gameover-trophy-ring' }, [
+              svgIcon('trophy', { class: 'g-icon xl', palette: 'gold' }),
+            ]),
+            svgIcon('sparkles', { class: 'g-icon md', palette: 'gold' }),
+          ]),
+          el('h2', { class: 'gameover-hero-title', text: 'Game Over' }),
+          el('div', { class: 'gameover-winner-pill' }, [
+            svgIcon(impostorWin ? 'chameleon' : 'shield', {
+              class: 'g-icon sm',
+              palette: impostorWin ? 'crimson' : 'emerald',
+            }),
+            state.winner === 'agents'
+              ? 'Agents Victory'
+              : state.mode === 'girgit'
+              ? 'Girgits Victory'
+              : 'Chameleon Victory',
           ]),
           el('p', { class: 'subtext', text: outcomeLabel(state) }),
-          state.revealedSecretWord
-            ? el('div', { class: 'row-wrap' }, [
-                el('span', { class: 'badge accent', text: 'Secret: ' + state.revealedSecretWord }),
-                state.revealedDecoyWord
-                  ? el('span', { class: 'badge danger', text: 'Decoy: ' + state.revealedDecoyWord })
-                  : null,
-              ])
-            : null,
-          state.revealedImpostorIds && state.revealedImpostorIds.length > 0
-            ? el('div', { class: 'row-wrap' }, [
-                el('span', { class: 'subtext', text: state.mode === 'girgit' ? 'Girgit(s):' : 'Chameleon:' }),
-                ...state.revealedImpostorIds.map((id) => renderProfileChip(id, { size: 'sm' })),
-              ])
-            : null,
-          el(
-            'div',
-            { class: 'player-list', style: 'margin-top:4px;' },
-            sorted.map((p, idx) =>
-              el('div', { class: 'player-row' }, [
-                el('div', { class: 'row-wrap' }, [
-                  el('span', {
-                    class: 'rank-medal' + (idx === 0 ? ' r1' : idx === 1 ? ' r2' : idx === 2 ? ' r3' : ''),
-                    text: String(idx + 1),
-                  }),
-                  renderProfileChip(p.id, { size: 'sm' }),
-                  idx === 0 ? svgIcon('crown', { class: 'g-icon sm', palette: 'gold' }) : null,
-                ]),
-                el('div', { class: 'player-row-right' }, [
-                  el('span', { class: 'score-val', text: p.score + ' pts' }),
-                ]),
-              ])
-            )
-          ),
-          owner
-            ? el(
-                'button',
-                { class: 'btn btn-primary btn-block', onClick: () => engine.playAgain() },
-                [
-                  svgIcon('refresh', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
-                  'Play Again',
-                ]
-              )
-            : el('div', { class: 'subtext', text: 'Waiting for Host to start a new game...' }),
+          podiumNode,
         ])
       );
+
+      // Final Match Reveal Tiles
+      const revealTiles = [];
+      if (state.revealedSecretWord) {
+        revealTiles.push(
+          el('div', { class: 'final-stat-tile secret' }, [
+            el('span', { class: 'final-stat-label', text: 'Final Secret Word' }),
+            el('span', { class: 'final-stat-val', text: state.revealedSecretWord }),
+          ])
+        );
+      }
+      if (state.revealedDecoyWord) {
+        revealTiles.push(
+          el('div', { class: 'final-stat-tile impostor' }, [
+            el('span', { class: 'final-stat-label', text: 'Decoy Word' }),
+            el('span', { class: 'final-stat-val', text: state.revealedDecoyWord }),
+          ])
+        );
+      }
+      if (state.revealedImpostorIds && state.revealedImpostorIds.length > 0) {
+        revealTiles.push(
+          el('div', { class: 'final-stat-tile impostor' }, [
+            el('span', {
+              class: 'final-stat-label',
+              text: state.mode === 'girgit' ? 'Unmasked Girgit(s)' : 'The Chameleon',
+            }),
+            el(
+              'div',
+              { class: 'row-wrap', style: 'margin-top:2px;' },
+              state.revealedImpostorIds.map((id) => renderProfileChip(id, { size: 'sm' }))
+            ),
+          ])
+        );
+      }
+      if (revealTiles.length > 0) {
+        nodes.push(el('div', { class: 'final-reveal-grid' }, revealTiles));
+      }
+
+      // Full Standings Table with Score Progress Bars
+      nodes.push(
+        el('div', { class: 'card' }, [
+          el('div', { class: 'card-title' }, [
+            el('span', { class: 'card-title-left' }, [
+              svgIcon('trophy', { class: 'g-icon sm', palette: 'gold' }),
+              'Final Leaderboard',
+            ]),
+            el('span', { class: 'badge', text: sorted.length + ' Players' }),
+          ]),
+          el(
+            'div',
+            { class: 'player-list' },
+            sorted.map((p, idx) => {
+              const barPct = Math.max(6, Math.round((p.score / topScore) * 100));
+              return el('div', { class: 'standings-row' + (idx === 0 ? ' first' : '') }, [
+                el('span', {
+                  class: 'rank-medal' + (idx === 0 ? ' r1' : idx === 1 ? ' r2' : idx === 2 ? ' r3' : ''),
+                  text: String(idx + 1),
+                }),
+                renderProfileChip(p.id, { size: 'sm' }),
+                el('div', { class: 'score-bar-track' }, [
+                  el('div', { class: 'score-bar-fill', style: 'width:' + (p.score > 0 ? barPct : 4) + '%;' }),
+                ]),
+                el('span', { class: 'standings-pts', text: p.score + ' pts' }),
+              ]);
+            })
+          ),
+        ])
+      );
+
+      // Round-by-Round Recap Strip
+      if (Array.isArray(state.history) && state.history.length > 0) {
+        nodes.push(
+          el('div', { class: 'card' }, [
+            el('div', { class: 'card-title' }, [
+              el('span', { class: 'card-title-left' }, [
+                svgIcon('grid', { class: 'g-icon sm', palette: 'blue' }),
+                'Match Recap',
+              ]),
+              el('span', { class: 'badge', text: state.history.length + (state.history.length === 1 ? ' Round' : ' Rounds') }),
+            ]),
+            el(
+              'div',
+              { class: 'history-strip' },
+              state.history.map((h) =>
+                el('div', { class: 'history-chip' }, [
+                  el('div', { class: 'history-chip-top' }, [
+                    el('span', { text: 'Round ' + h.round }),
+                    el('span', { text: h.category || '' }),
+                  ]),
+                  h.secretWord
+                    ? el('div', { class: 'history-chip-word', text: h.secretWord })
+                    : null,
+                  el('div', {
+                    class: 'subtext',
+                    style: 'font-size:11px;',
+                    text: outcomeLabel({ outcome: h.outcome }),
+                  }),
+                ])
+              )
+            ),
+          ])
+        );
+      }
+
+      // Action CTA
+      nodes.push(
+        owner
+          ? el(
+              'button',
+              { class: 'btn btn-primary btn-block', onClick: () => engine.playAgain() },
+              [
+                svgIcon('refresh', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                'Play Again',
+              ]
+            )
+          : el('div', {
+              class: 'card empty-note',
+              text: 'Waiting for the Host to start a new match...',
+            })
+      );
+
       return nodes;
     }
 
