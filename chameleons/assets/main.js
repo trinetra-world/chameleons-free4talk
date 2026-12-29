@@ -42,7 +42,6 @@
   let previewParticipants = [];
   let draftClue = '';
   let draftGirgitChat = '';
-  let draftGuess = '';
   let draftSettings = {};
 
   // Close custom dropdowns when clicking outside or pressing Escape
@@ -417,16 +416,6 @@
       setTimeout(() => {
         const pick = state.boardWords[Math.floor(Math.random() * state.boardWords.length)];
         engine.handleIncoming(secrets.chameleonId, { type: EngineMod.MSG.ACTION_GUESS, guess: pick });
-      }, 1400);
-    } else if (
-      state.phase === 'ELIMINATION' &&
-      state.settings.lastChanceGuess &&
-      state.lastEliminatedWasImpostor &&
-      state.lastEliminatedId &&
-      state.lastEliminatedId.startsWith('bot-')
-    ) {
-      setTimeout(() => {
-        engine.handleIncoming(state.lastEliminatedId, { type: EngineMod.MSG.ACTION_GUESS, guess: '__SKIP__' });
       }, 1400);
     }
   }
@@ -856,27 +845,7 @@
               'Give Chameleon 1 random Agent hint peek',
             ]),
           ])
-        : el('div', { class: 'toggle-row' }, [
-            el('label', { class: 'toggle-label' }, [
-              el('input', {
-                type: 'checkbox',
-                checked: s.girgitAwareness === 'aware',
-                disabled: !owner,
-                onChange: (e) =>
-                  engine.updateSettings({ girgitAwareness: e.target.checked ? 'aware' : 'blind' }),
-              }),
-              'Aware Girgits (unlocks Girgit Chat)',
-            ]),
-            el('label', { class: 'toggle-label' }, [
-              el('input', {
-                type: 'checkbox',
-                checked: s.lastChanceGuess,
-                disabled: !owner,
-                onChange: (e) => engine.updateSettings({ lastChanceGuess: e.target.checked }),
-              }),
-              'Last-chance guess',
-            ]),
-          ]);
+        : null;
 
     const catPills = el(
       'div',
@@ -1657,13 +1626,6 @@
     }
 
     if (state.phase === 'REVEAL' || state.phase === 'ELIMINATION') {
-      const canGirgitGuess =
-        state.mode === 'girgit' &&
-        state.phase === 'ELIMINATION' &&
-        state.settings.lastChanceGuess &&
-        state.lastEliminatedWasImpostor &&
-        state.lastEliminatedId === myId;
-
       nodes.push(
         el('div', { class: 'reveal-box' + (state.winner === 'impostors' ? ' impostor-win' : '') }, [
           el('div', { class: 'row-wrap' }, [
@@ -1690,36 +1652,7 @@
                 renderProfileChip(state.lastEliminatedId, { size: 'sm' }),
               ])
             : null,
-          canGirgitGuess
-            ? el(
-                'form',
-                {
-                  class: 'inline-form',
-                  onSubmit: (e) => {
-                    e.preventDefault();
-                    if (!draftGuess.trim()) return;
-                    engine.submitGuess(draftGuess.trim());
-                    draftGuess = '';
-                  },
-                },
-                [
-                  el('input', {
-                    class: 'text-input',
-                    placeholder: 'Last-chance guess for the secret word...',
-                    value: draftGuess,
-                    onInput: (e) => { draftGuess = e.target.value; },
-                  }),
-                  el('button', { class: 'btn btn-primary btn-sm', type: 'submit', text: 'Guess' }),
-                  el('button', {
-                    class: 'btn btn-sm',
-                    type: 'button',
-                    text: 'Skip',
-                    onClick: () => engine.submitGuess('__SKIP__'),
-                  }),
-                ]
-              )
-            : null,
-          owner && !canGirgitGuess
+          owner
             ? el(
                 'button',
                 { class: 'btn btn-primary', onClick: () => engine.nextRound() },

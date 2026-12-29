@@ -45,7 +45,7 @@
     wordCloseness: 'medium', // 'easy' | 'medium' | 'hard'
     girgitWordAssignment: 'same', // 'same' | 'different'
     tieVote: 'revote', // 'revote' | 'no_elimination'
-    lastChanceGuess: true,
+    lastChanceGuess: false,
   };
 
   function clampText(raw, maxLen) {
@@ -343,9 +343,6 @@
         if (patch.clueTimerSeconds === undefined) {
           s.clueTimerSeconds = patch.mode === 'girgit' ? 30 : 45;
         }
-        if (patch.mode === 'girgit' && patch.girgitAwareness === undefined) {
-          s.girgitAwareness = 'aware';
-        }
       }
       if (patch.roundCount !== undefined && Number.isFinite(Number(patch.roundCount))) {
         s.roundCount = Math.min(15, Math.max(1, Math.round(Number(patch.roundCount))));
@@ -370,9 +367,6 @@
         const maxG = maxGirgitsFor(Math.max(3, state.players.length));
         s.girgitCount = Math.min(maxG, Math.max(1, Math.round(Number(patch.girgitCount))));
       }
-      if (patch.girgitAwareness === 'aware' || patch.girgitAwareness === 'blind') {
-        s.girgitAwareness = patch.girgitAwareness;
-      }
       if (['easy', 'medium', 'hard'].includes(patch.wordCloseness)) {
         s.wordCloseness = patch.wordCloseness;
       }
@@ -382,7 +376,9 @@
       if (patch.tieVote === 'revote' || patch.tieVote === 'no_elimination') {
         s.tieVote = patch.tieVote;
       }
-      if (patch.lastChanceGuess !== undefined) s.lastChanceGuess = Boolean(patch.lastChanceGuess);
+      // Modern Girgit always keeps Girgits aware and has no last-chance guess toggle.
+      s.girgitAwareness = 'aware';
+      s.lastChanceGuess = false;
 
       state.settings = s;
       broadcastState();
