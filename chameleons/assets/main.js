@@ -101,20 +101,15 @@
         size === 'lg' ? 'f4t-avatar-frame lg' : 'f4t-avatar-frame'
       );
     }
-    const fs = size === 'lg' ? '13px' : '12px';
+    // Do NOT override Free4Talk user fonts — let Free4Talk render native font styles!
     return bridge.createProfileIframe(
       'name',
       id,
       {
-        fontSize: fs,
-        fontWeight: '700',
         color: '#f8fafc',
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
-        lineHeight: size === 'lg' ? '20px' : '18px',
-        height: size === 'lg' ? '20px' : '18px',
-        width: '100%',
       },
       size === 'lg' ? 'f4t-name-frame' : 'f4t-name-frame sm'
     );
@@ -2211,10 +2206,15 @@
                   el('span', { class: 'recap-round', text: 'R' + h.round }),
                   el('div', { class: 'recap-word-col' }, [
                     el('span', { class: 'recap-word', text: h.secretWord || '—' }),
-                    el('span', {
-                      class: 'recap-cat',
-                      text: (h.category || '') + (h.decoyWord ? '  •  Decoy: ' + h.decoyWord : ''),
-                    }),
+                    el('div', { class: 'recap-cat' }, [
+                      el('span', { text: h.category || '' }),
+                      h.decoyWord
+                        ? el('span', { class: 'recap-cat-dot', text: '•' })
+                        : null,
+                      h.decoyWord
+                        ? el('span', { class: 'recap-decoy', text: 'Decoy: ' + h.decoyWord })
+                        : null,
+                    ]),
                   ]),
                   el(
                     'div',

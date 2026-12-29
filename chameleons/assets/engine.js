@@ -1202,6 +1202,13 @@
             agentClueFeed = [];
             girgitChat = [];
           }
+          // Guarantee OWNER is retained in guest's players list even if sender's list omitted self
+          if (Array.isArray(data.state.players) && fromId && !data.state.players.some((p) => p.id === fromId)) {
+            data.state.players = [
+              { id: fromId, role: 'OWNER', score: 0, online: true },
+              ...data.state.players,
+            ];
+          }
           state = data.state;
           ownerConnected = true;
           notify();
