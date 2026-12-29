@@ -2879,6 +2879,48 @@ body[data-mode="girgit"] .turn-now-tag {
   gap: 7px;
 }
 
+.elim-cham-spotlight {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(244, 63, 94, 0.11);
+  border: 1px solid rgba(251, 113, 133, 0.44);
+}
+
+.elim-cham-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fecdd3;
+}
+
+.elim-cham-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(251, 113, 133, 0.35);
+}
+
+.elim-wrong-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
 .elim-voted-row {
   display: inline-flex;
   align-items: center;

@@ -2029,10 +2029,22 @@
         return nodes;
       }
 
-      // Classic Chameleon REVEAL — centered card matching Modern Girgit ELIMINATION
+      // Classic Chameleon REVEAL — centered card spotlighting WHO the Chameleon was
       const impostorWon = state.winner === 'impostors';
       const innocentOut =
         state.outcome === 'chameleon_escaped' && Boolean(state.lastEliminatedId);
+      const revealedChamId =
+        Array.isArray(state.revealedImpostorIds) && state.revealedImpostorIds.length > 0
+          ? state.revealedImpostorIds[0]
+          : null;
+      const classicSub = innocentOut
+        ? 'Wrong suspect! The real Chameleon escaped — all players return for the next round.'
+        : state.outcome === 'tie_chameleon_escaped'
+          ? 'Vote tied! The Chameleon escaped — all players return for the next round.'
+          : state.outcome === 'chameleon_caught_but_guessed'
+            ? 'Caught, but guessed the secret word! All players return for the next round.'
+            : 'Agents unmasked the Chameleon! All players return for the next round.';
+
       const revealCard = el(
         'div',
         {
@@ -2042,7 +2054,7 @@
         },
         [
           el('div', { class: 'elim-emblem' + (impostorWon ? ' bad' : ' good') }, [
-            svgIcon(impostorWon ? 'alert' : 'shield', {
+            svgIcon(impostorWon ? 'chameleon' : 'shield', {
               class: 'g-icon lg',
               palette: impostorWon ? 'crimson' : 'emerald',
             }),
@@ -2051,21 +2063,26 @@
             el('div', { class: 'section-heading study-heading', text: outcomeLabel(state) }),
             el('p', {
               class: 'subtext study-sub',
-              text: innocentOut
-                ? 'The real Chameleon blended in and escaped this round.'
-                : impostorWon
-                  ? 'The Chameleon escaped with the round points.'
-                  : 'Agents successfully unmasked the Chameleon.',
+              text: classicSub,
             }),
           ]),
-          state.lastEliminatedId
+          revealedChamId
+            ? el('div', { class: 'elim-cham-spotlight' }, [
+                el('span', { class: 'elim-cham-label' }, [
+                  svgIcon('chameleon', { class: 'g-icon sm', palette: 'crimson' }),
+                  'The Chameleon was',
+                ]),
+                el('span', { class: 'elim-cham-chip' }, [
+                  renderProfileChip(revealedChamId, { size: 'sm' }),
+                ]),
+              ])
+            : null,
+          innocentOut
             ? el('div', { class: 'elim-voted-row' }, [
-                el('span', { class: 'subtext', text: 'Voted out:' }),
-                el('span', { class: 'elim-voted-chip' + (innocentOut ? ' innocent-out' : '') }, [
-                  innocentOut
-                    ? renderEliminatedChip(state.lastEliminatedId, { size: 'sm' })
-                    : renderProfileChip(state.lastEliminatedId, { size: 'sm' }),
-                  innocentOut ? el('span', { class: 'out-badge-mini', text: 'Out' }) : null,
+                el('span', { class: 'subtext', text: 'Wrongly voted:' }),
+                el('span', { class: 'elim-wrong-chip' }, [
+                  renderProfileChip(state.lastEliminatedId, { size: 'sm' }),
+                  el('span', { class: 'badge', text: 'Innocent' }),
                 ]),
               ])
             : null,
@@ -2103,6 +2120,7 @@
               class: 'badge ' + (impostorWon ? 'danger' : 'accent'),
               text: impostorWon ? 'Chameleon Escaped' : 'Agents Won Round',
             }),
+            el('span', { class: 'badge', text: 'All players continue' }),
             el('span', { class: 'badge', text: 'Round ' + state.round + ' of ' + state.totalRounds }),
           ]),
         ]
