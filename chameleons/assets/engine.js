@@ -925,6 +925,7 @@
         impostorIds: [secrets.chameleonId],
         chameleonGuess: state.chameleonGuess,
         outcome: state.outcome,
+        winner: state.winner,
       });
       state.phase = state.round >= state.totalRounds ? 'GAME_OVER' : 'REVEAL';
       broadcastState();

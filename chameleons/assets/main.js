@@ -2312,15 +2312,61 @@
 
     if (state.phase === 'GAME_OVER') {
       const sorted = state.players.slice().sort((a, b) => b.score - a.score);
-      const topScore = Math.max(1, sorted[0] ? sorted[0].score : 1);
-      const impostorWin = state.winner === 'impostors';
+      const maxScore = sorted.length > 0 ? sorted[0].score : 0;
+      const topScore = Math.max(1, maxScore);
+      const winners = sorted.filter((p) => p.score === maxScore && maxScore > 0);
+      const isClassic = state.mode === 'classic';
+      const isTieMatch = isClassic && winners.length > 1;
+      const impostorWin = !isClassic && state.winner === 'impostors';
+
+      // Competition ranking (1, 1, 3) so tied leaders share rank #1 and crown
+      const ranks = [];
+      for (let i = 0; i < sorted.length; i++) {
+        if (i > 0 && sorted[i].score === sorted[i - 1].score) {
+          ranks.push(ranks[i - 1]);
+        } else {
+          ranks.push(i + 1);
+        }
+      }
+
+      // Compute exact round tally & per-player Classic stats from state.history
+      const historyList = Array.isArray(state.history) ? state.history : [];
+      let agentRoundWins = 0;
+      let chamRoundWins = 0;
+      const playerStats = {};
+      state.players.forEach((p) => {
+        playerStats[p.id] = { chamRounds: 0, chamWins: 0, agentWins: 0 };
+      });
+      historyList.forEach((h) => {
+        const impIds = Array.isArray(h.impostorIds) ? h.impostorIds : [];
+        const agentsWonRound =
+          h.winner === 'agents' ||
+          h.outcome === 'chameleon_caught' ||
+          h.outcome === 'girgit_eliminated';
+        if (agentsWonRound) agentRoundWins += 1;
+        else chamRoundWins += 1;
+        if (isClassic) {
+          state.players.forEach((p) => {
+            const st = playerStats[p.id];
+            if (!st) return;
+            if (impIds.includes(p.id)) {
+              st.chamRounds += 1;
+              if (!agentsWonRound) st.chamWins += 1;
+            } else if (agentsWonRound) {
+              st.agentWins += 1;
+            }
+          });
+        }
+      });
 
       function recapBadge(outcome) {
         switch (outcome) {
           case 'chameleon_caught':
+            return { cls: 'caught', text: isClassic ? 'Caught · +50' : 'Caught' };
           case 'girgit_eliminated':
             return { cls: 'caught', text: 'Caught' };
           case 'chameleon_caught_but_guessed':
+            return { cls: 'guessed', text: 'Guessed · +100' };
           case 'girgit_guessed_word':
             return { cls: 'guessed', text: 'Guessed' };
           case 'girgit_instant_win':
@@ -2329,6 +2375,7 @@
             return { cls: 'tie', text: 'Tie' };
           case 'tie_chameleon_escaped':
           case 'chameleon_escaped':
+            return { cls: 'escaped', text: isClassic ? 'Escaped · +100' : 'Escaped' };
           case 'agent_eliminated':
             return { cls: 'escaped', text: 'Escaped' };
           default:
@@ -2336,45 +2383,107 @@
         }
       }
 
-      // 1. Clean Minimal Header (Victory + 1-line summary + Play Again button right up top!)
-      nodes.push(
-        el('div', { class: 'summary-header' + (impostorWin ? ' impostor-win' : '') }, [
-          el('div', { class: 'summary-header-left' }, [
+      const roundsLabel =
+        historyList.length + (historyList.length === 1 ? ' Round' : ' Rounds');
+
+      // 1. Hero Scoreboard Header (accurate match champion/tie + live player chips + round record!)
+      const headerCls =
+        'summary-header' +
+        (isClassic ? ' classic-summary' + (isTieMatch ? ' is-tie' : ' is-champ') : impostorWin ? ' impostor-win' : '');
+
+      const summaryHeaderLeft = isClassic
+        ? el('div', { class: 'summary-header-left' }, [
+            el('div', { class: 'summary-icon-badge classic-champ-badge' }, [
+              svgIcon(isTieMatch ? 'users' : 'crown', {
+                class: 'g-icon lg',
+                palette: 'gold',
+              }),
+            ]),
+            el('div', { class: 'summary-meta-col' }, [
+              el('div', {
+                class: 'summary-kicker',
+                text: 'Match Complete — ' + roundsLabel,
+              }),
+              el('h2', {
+                class: 'summary-title',
+                text:
+                  winners.length === 0
+                    ? 'Match Finished'
+                    : isTieMatch
+                    ? 'Tie for 1st Place!'
+                    : 'Match Champion',
+              }),
+              winners.length > 0
+                ? el(
+                    'div',
+                    { class: 'summary-winners-row' },
+                    winners.map((w) =>
+                      el('span', { class: 'summary-winner-chip' }, [
+                        renderProfileChip(w.id, { size: 'sm' }),
+                      ])
+                    )
+                  )
+                : null,
+              el('div', { class: 'summary-stats-strip' }, [
+                el('span', {
+                  class: 'badge warn',
+                  text: isTieMatch
+                    ? maxScore + ' pts each'
+                    : 'Top: ' + maxScore + ' pts',
+                }),
+                el('span', {
+                  class: 'badge accent',
+                  text: 'Agents ' + agentRoundWins + ' – ' + chamRoundWins + ' Chameleon',
+                }),
+                sorted.length > 0
+                  ? el('span', { class: 'badge', text: sorted.length + ' players' })
+                  : null,
+              ]),
+            ]),
+          ])
+        : el('div', { class: 'summary-header-left' }, [
             el('div', { class: 'summary-icon-badge' }, [
               svgIcon(impostorWin ? 'chameleon' : 'trophy', {
                 class: 'g-icon lg',
                 palette: impostorWin ? 'crimson' : 'gold',
               }),
             ]),
-            el('div', {}, [
+            el('div', { class: 'summary-meta-col' }, [
               el('div', {
                 class: 'summary-kicker',
-                text: 'Match Complete — ' + state.history.length + (state.history.length === 1 ? ' Round' : ' Rounds'),
+                text: 'Match Complete — ' + roundsLabel,
               }),
               el('h2', {
                 class: 'summary-title',
-                text:
-                  state.winner === 'agents'
-                    ? 'Agents Win'
-                    : state.mode === 'girgit'
-                    ? 'Girgits Win'
-                    : 'Chameleon Wins',
+                text: state.winner === 'agents' ? 'Agents Win' : 'Girgits Win',
               }),
               el('p', {
                 class: 'summary-sub',
                 text: sorted[0]
-                  ? 'Top score: ' + sorted[0].score + ' pts'
+                  ? (winners.length > 1
+                      ? 'Top score tied: ' + maxScore + ' pts each'
+                      : 'Top score: ' + maxScore + ' pts')
                   : outcomeLabel(state),
               }),
             ]),
-          ]),
+          ]);
+
+      nodes.push(
+        el('div', { class: headerCls }, [
+          summaryHeaderLeft,
           el('div', { class: 'summary-actions' }, [
             owner
               ? el(
                   'button',
                   { class: 'btn btn-primary', onClick: () => engine.playAgain() },
                   [
-                    svgIcon('refresh', { class: 'g-icon sm', palette: state.mode === 'girgit' ? [['0%', '#ffffff'], ['100%', '#e0e7ff']] : [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                    svgIcon('refresh', {
+                      class: 'g-icon sm',
+                      palette:
+                        state.mode === 'girgit'
+                          ? [['0%', '#ffffff'], ['100%', '#e0e7ff']]
+                          : [['0%', '#03150d'], ['100%', '#064e3b']],
+                    }),
                     'Play Again',
                   ]
                 )
@@ -2383,7 +2492,7 @@
         ])
       );
 
-      // 2. Single Crisp Final Leaderboard (no duplicate podium!)
+      // 2. Single Crisp Final Leaderboard (competition ranks, tie crowns, & Classic breakdown chips)
       nodes.push(
         el('div', { class: 'lb-card' }, [
           el('div', { class: 'lb-card-head' }, [
@@ -2391,23 +2500,59 @@
               svgIcon('trophy', { class: 'g-icon sm', palette: 'gold' }),
               'Final Standings',
             ]),
-            el('span', { text: sorted.length + ' Players' }),
+            el('span', {
+              text: isClassic
+                ? sorted.length + ' Players • ' + roundsLabel
+                : sorted.length + ' Players',
+            }),
           ]),
           el(
             'div',
             { class: 'lb-rows' },
             sorted.map((p, idx) => {
-              const rank = idx + 1;
+              const rank = ranks[idx];
+              const isLeader = rank === 1 && maxScore > 0;
               const barPct = p.score > 0 ? Math.max(8, Math.round((p.score / topScore) * 100)) : 0;
-              return el('div', { class: 'lb-row rank-' + rank }, [
+              const st = playerStats[p.id];
+              const breakdownChips = [];
+              if (isClassic && st) {
+                if (st.chamWins > 0) {
+                  breakdownChips.push(
+                    el('span', {
+                      class: 'lb-stat-pill cham',
+                      text: st.chamWins + '× Cham win' + (st.chamWins > 1 ? 's' : ''),
+                    })
+                  );
+                }
+                if (st.agentWins > 0) {
+                  breakdownChips.push(
+                    el('span', {
+                      class: 'lb-stat-pill agent',
+                      text: st.agentWins + '× Agent win' + (st.agentWins > 1 ? 's' : ''),
+                    })
+                  );
+                }
+                if (breakdownChips.length === 0) {
+                  breakdownChips.push(
+                    el('span', { class: 'lb-stat-pill muted', text: '0 round wins' })
+                  );
+                }
+              }
+
+              return el('div', { class: 'lb-row rank-' + rank + (isLeader ? ' is-leader' : '') }, [
                 el('span', { class: 'lb-rank', text: String(rank) }),
-                el('div', { class: 'lb-player' }, [
-                  renderProfileChip(p.id, { size: rank === 1 ? 'lg' : 'sm' }),
-                  rank === 1
-                    ? el('span', { class: 'lb-winner-tag' }, [
-                        svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }),
-                        '1st',
-                      ])
+                el('div', { class: 'lb-player-col' }, [
+                  el('div', { class: 'lb-player' }, [
+                    renderProfileChip(p.id, { size: isLeader ? 'lg' : 'sm' }),
+                    isLeader
+                      ? el('span', { class: 'lb-winner-tag' }, [
+                          svgIcon('crown', { class: 'g-icon xs', palette: 'gold' }),
+                          isTieMatch ? 'Tied 1st' : 'Champ',
+                        ])
+                      : null,
+                  ]),
+                  breakdownChips.length > 0
+                    ? el('div', { class: 'lb-stat-row' }, breakdownChips)
                     : null,
                 ]),
                 el('div', { class: 'lb-bar-track' }, [
@@ -2423,8 +2568,8 @@
         ])
       );
 
-      // 3. Instant 5-Second Match Recap (one crisp line per round: Round | Word | Impostor | Outcome)
-      if (Array.isArray(state.history) && state.history.length > 0) {
+      // 3. Instant 5-Second Match Recap (one crisp line per round: Round | Word & Guess | Impostor | Outcome)
+      if (historyList.length > 0) {
         nodes.push(
           el('div', { class: 'lb-card' }, [
             el('div', { class: 'lb-card-head' }, [
@@ -2437,9 +2582,10 @@
             el(
               'div',
               { class: 'lb-rows' },
-              state.history.map((h) => {
+              historyList.map((h) => {
                 const badge = recapBadge(h.outcome);
                 const impIds = Array.isArray(h.impostorIds) ? h.impostorIds : [];
+                const isTimeoutGuess = h.chameleonGuess === '(timed out)';
                 return el('div', { class: 'recap-row' }, [
                   el('span', { class: 'recap-round', text: 'R' + h.round }),
                   el('div', { class: 'recap-word-col' }, [
@@ -2451,6 +2597,21 @@
                         : null,
                       h.decoyWord
                         ? el('span', { class: 'recap-decoy', text: 'Decoy: ' + h.decoyWord })
+                        : null,
+                      isClassic && h.chameleonGuess
+                        ? el('span', { class: 'recap-cat-dot', text: '•' })
+                        : null,
+                      isClassic && h.chameleonGuess
+                        ? el('span', {
+                            class:
+                              'recap-guess' +
+                              (isTimeoutGuess || h.outcome === 'chameleon_caught' ? ' timeout' : ''),
+                            text: isTimeoutGuess
+                              ? 'Guess timed out'
+                              : h.outcome === 'chameleon_caught'
+                              ? 'Missed: ' + h.chameleonGuess
+                              : 'Guess: ' + h.chameleonGuess,
+                          })
                         : null,
                     ]),
                   ]),
