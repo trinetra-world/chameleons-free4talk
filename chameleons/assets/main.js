@@ -1082,6 +1082,43 @@
 
   // ── Active Phases ───────────────────────────────────────────────────────
 
+  function renderPastCluesCard(state) {
+    if (state.mode !== 'girgit' || !Array.isArray(state.pastClues) || state.pastClues.length === 0) {
+      return null;
+    }
+    return el('div', { class: 'card' }, [
+      el('div', { class: 'card-title' }, [
+        el('span', { class: 'card-title-left' }, [
+          svgIcon('clock', { class: 'g-icon sm', palette: 'indigo' }),
+          'Previous Round Clues (Same Word)',
+        ]),
+        el('span', { class: 'badge info', text: state.pastClues.length + (state.pastClues.length === 1 ? ' Round' : ' Rounds') }),
+      ]),
+      el(
+        'div',
+        { class: 'past-rounds-stack' },
+        state.pastClues
+          .slice()
+          .reverse()
+          .map((pr) =>
+            el('div', { class: 'past-round-group' }, [
+              el('span', { class: 'recap-round', text: 'R' + pr.round }),
+              el(
+                'div',
+                { class: 'past-round-pills' },
+                pr.clues.map((c) =>
+                  el('span', { class: 'past-clue-chip' }, [
+                    renderProfileChip(c.userId, { size: 'sm', avatar: false }),
+                    el('span', { class: 'past-clue-word', text: c.text }),
+                  ])
+                )
+              ),
+            ])
+          )
+      ),
+    ]);
+  }
+
   function renderActiveStage(state) {
     const myId = getMyId();
     const owner = amIOwner();
@@ -1139,6 +1176,8 @@
         ])
       );
       nodes.push(renderWordBoard(state, false));
+      const pastDiscuss = renderPastCluesCard(state);
+      if (pastDiscuss) nodes.push(pastDiscuss);
       return nodes;
     }
 
@@ -1391,13 +1430,15 @@
             el('div', { class: 'card-title' }, [
               el('span', { class: 'card-title-left' }, [
                 svgIcon('chat', { class: 'g-icon sm', palette: 'blue' }),
-                state.mode === 'classic' ? 'Live Agent Clue Feed' : 'Submitted Clues',
+                state.mode === 'classic' ? 'Live Agent Clue Feed' : 'Round ' + state.round + ' Clues (Live)',
               ]),
               el('span', { class: 'badge', text: submittedIds.length + '/' + state.clueOrder.length }),
             ]),
             renderClueList(state, feedList),
           ])
         );
+        const pastCard = renderPastCluesCard(state);
+        if (pastCard) nodes.push(pastCard);
       }
       return nodes;
     }
@@ -1446,6 +1487,8 @@
         ])
       );
       nodes.push(renderWordBoard(state, false));
+      const pastDiscuss = renderPastCluesCard(state);
+      if (pastDiscuss) nodes.push(pastDiscuss);
       return nodes;
     }
 
@@ -1605,6 +1648,8 @@
         ])
       );
       nodes.push(renderWordBoard(state, false));
+      const pastDiscuss = renderPastCluesCard(state);
+      if (pastDiscuss) nodes.push(pastDiscuss);
       return nodes;
     }
 

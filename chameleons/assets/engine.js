@@ -104,6 +104,7 @@
         currentClueIndex: 0,
         currentClueUserId: null,
         clues: [], // { userId, text, ts, reactions: [{ userId, type }] }
+        pastClues: [], // Girgit: [{ round, clues: [{ userId, text }] }] so players compare clues across same-word rounds!
         submittedClueIds: [], // public boolean indicator for Classic simultaneous clues
         votes: [], // { voterId, targetId }
         readyIds: [],
@@ -391,10 +392,16 @@
       state.round = 1;
       state.totalRounds = state.settings.roundCount;
       state.eliminatedIds = [];
+      state.pastClues = [];
       state.history = [];
       state.winner = null;
       state.winnerClueUserId = null;
+      state.category = null;
       secrets.usedSecrets = [];
+      secrets.secretWord = null;
+      secrets.girgitIds = [];
+      secrets.girgitWordsByPlayer = {};
+      secrets.girgitWordSummary = null;
       girgitChat = [];
 
       beginRound();
@@ -411,35 +418,35 @@
         return;
       }
 
-      const category = Words.pickCategory(state.settings.enabledCategories);
-      state.category = category;
-      state.clues = [];
-      state.submittedClueIds = [];
-      state.votes = [];
-      state.readyIds = [];
-      state.discussionReadyIds = [];
-      state.lastEliminatedId = null;
-      state.lastEliminatedWasImpostor = null;
-      state.outcome = null;
-      state.winner = null;
-      state.winnerClueUserId = null;
-      state.isRevote = false;
-      state.revealedImpostorIds = [];
-      state.revealedSecretWord = null;
-      state.revealedDecoyWord = null;
-      state.chameleonGuess = null;
-      state.chameleonGuessCorrect = null;
-      state.scoreDeltas = {};
-      cluePeek = null;
-      agentClueFeed = [];
-      secrets.peekSent = false;
-
-      const order = Words.shuffle(active.map((p) => p.id));
-      state.clueOrder = order;
-      state.currentClueIndex = 0;
-      state.currentClueUserId = order[0] || null;
-
       if (state.mode === 'classic') {
+        const category = Words.pickCategory(state.settings.enabledCategories);
+        state.category = category;
+        state.clues = [];
+        state.submittedClueIds = [];
+        state.votes = [];
+        state.readyIds = [];
+        state.discussionReadyIds = [];
+        state.lastEliminatedId = null;
+        state.lastEliminatedWasImpostor = null;
+        state.outcome = null;
+        state.winner = null;
+        state.winnerClueUserId = null;
+        state.isRevote = false;
+        state.revealedImpostorIds = [];
+        state.revealedSecretWord = null;
+        state.revealedDecoyWord = null;
+        state.chameleonGuess = null;
+        state.chameleonGuessCorrect = null;
+        state.scoreDeltas = {};
+        cluePeek = null;
+        agentClueFeed = [];
+        secrets.peekSent = false;
+
+        const order = Words.shuffle(active.map((p) => p.id));
+        state.clueOrder = order;
+        state.currentClueIndex = 0;
+        state.currentClueUserId = order[0] || null;
+
         const board = Words.getClassicBoard(category);
         state.boardWords = board.boardWords;
         secrets.secretWord = board.secretWord;
@@ -448,7 +455,6 @@
         secrets.girgitIds = [champ.id];
         secrets.girgitWordsByPlayer = {};
         secrets.girgitWordSummary = null;
-        // Pick a non-chameleon agent for asymmetric clue peek
         const agents = active.filter((p) => p.id !== champ.id);
         secrets.peekTargetId = agents.length
           ? agents[Math.floor(Math.random() * agents.length)].id
@@ -457,35 +463,85 @@
         sendAllReveals();
         scheduleDeadline(5, () => enterCluePhase());
       } else {
-        // Assign Girgits only on Round 1 (persistent multi-round elimination campaign)
-        if (state.round === 1 || secrets.girgitIds.length === 0) {
+        // Modern Girgit: archive previous round clues BEFORE clearing so players can compare hints!
+        if (state.round > 1 && state.clues && state.clues.length > 0) {
+          state.pastClues.push({
+            round: state.round - 1,
+            clues: state.clues.map((c) => ({ userId: c.userId, text: c.text })),
+          });
+        }
+
+        const isNewMatch =
+          state.round === 1 ||
+          !secrets.secretWord ||
+          !state.category ||
+          secrets.girgitIds.length === 0;
+
+        if (isNewMatch) {
+          state.category = Words.pickCategory(state.settings.enabledCategories);
           const count = Math.min(
             maxGirgitsFor(active.length),
             Math.max(1, state.settings.girgitCount)
           );
-          const picked = Words.shuffle(active.map((p) => p.id)).slice(0, count);
-          secrets.girgitIds = picked;
+          secrets.girgitIds = Words.shuffle(active.map((p) => p.id)).slice(0, count);
+          const pack = Words.getGirgitRoundWords(
+            state.category,
+            state.settings.wordCloseness,
+            secrets.girgitIds.length,
+            state.settings.girgitWordAssignment,
+            secrets.usedSecrets
+          );
+          secrets.usedSecrets.push(pack.secretWord);
+          secrets.secretWord = pack.secretWord;
+          secrets.chameleonId = null;
+          secrets.girgitWordsByPlayer = {};
+          secrets.girgitIds.forEach((id, i) => {
+            secrets.girgitWordsByPlayer[id] = pack.decoys[i % pack.decoys.length];
+          });
+          secrets.girgitWordSummary = pack.decoys.join(', ');
         }
-        const pack = Words.getGirgitRoundWords(
-          category,
-          state.settings.wordCloseness,
-          secrets.girgitIds.length,
-          state.settings.girgitWordAssignment,
-          secrets.usedSecrets
-        );
-        secrets.usedSecrets.push(pack.secretWord);
-        secrets.secretWord = pack.secretWord;
-        secrets.chameleonId = null;
-        secrets.girgitWordsByPlayer = {};
-        secrets.girgitIds.forEach((id, i) => {
-          secrets.girgitWordsByPlayer[id] = pack.decoys[i % pack.decoys.length];
-        });
-        secrets.girgitWordSummary = pack.decoys.join(', ');
+        // NOTE: On Round 2+, state.category, secrets.secretWord, secrets.girgitIds &
+        // secrets.girgitWordsByPlayer stay EXACTLY THE SAME!
+
+        state.clues = [];
+        state.submittedClueIds = [];
+        state.votes = [];
+        state.readyIds = [];
+        state.discussionReadyIds = [];
+        state.lastEliminatedId = null;
+        state.lastEliminatedWasImpostor = null;
+        state.outcome = null;
+        state.winner = null;
+        state.winnerClueUserId = null;
+        state.isRevote = false;
+        state.revealedImpostorIds = [];
+        state.revealedSecretWord = null;
+        state.revealedDecoyWord = null;
+        state.chameleonGuess = null;
+        state.chameleonGuessCorrect = null;
+        state.scoreDeltas = {};
+        cluePeek = null;
+        agentClueFeed = [];
+        secrets.peekSent = false;
+
+        // Only ALIVE online players are placed into turn order!
+        const order = Words.shuffle(active.map((p) => p.id));
+        state.clueOrder = order;
+        state.currentClueIndex = 0;
+        state.currentClueUserId = order[0] || null;
         // Modern Girgit has NO word grid/board — Agents and Girgits only see their own separate word!
         state.boardWords = [];
-        state.phase = 'ROLE_REVEAL';
-        sendAllReveals();
-        scheduleDeadline(12, () => enterCluePhase());
+
+        if (isNewMatch) {
+          state.phase = 'ROLE_REVEAL';
+          sendAllReveals();
+          scheduleDeadline(12, () => enterCluePhase());
+        } else {
+          // On Round 2+, jump straight into CLUE_TURNS with the SAME word!
+          sendAllReveals();
+          enterCluePhase();
+          return;
+        }
       }
 
       broadcastState();
@@ -898,7 +954,7 @@
           broadcastState();
           return;
         }
-        if (aliveGirgits >= aliveAgents || state.round >= state.totalRounds) {
+        if (aliveAgents === 0 || aliveGirgits >= aliveAgents || state.round >= state.totalRounds) {
           state.winner = 'impostors';
           revealSecretsOnState();
           state.phase = 'GAME_OVER';
@@ -974,7 +1030,7 @@
         revealSecretsOnState();
         state.phase = 'GAME_OVER';
         broadcastState();
-      } else if (aliveGirgits >= aliveAgents || state.round >= state.totalRounds) {
+      } else if (aliveAgents === 0 || aliveGirgits >= aliveAgents || state.round >= state.totalRounds) {
         state.winner = 'impostors';
         revealSecretsOnState();
         state.phase = 'GAME_OVER';
@@ -1003,6 +1059,7 @@
       state.category = null;
       state.boardWords = [];
       state.clues = [];
+      state.pastClues = [];
       state.submittedClueIds = [];
       state.votes = [];
       state.eliminatedIds = [];

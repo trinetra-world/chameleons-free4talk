@@ -12,7 +12,11 @@ These rules apply **strictly** to everything inside `free4talk/` and to the publ
   - **Everyone sees every clue live** as it is submitted (with `Sus` / `Vague` / `Agree` reactions).
   - Default **30s per-player clue timer** (host-configurable).
   - **Multiple Girgits see each other** (ally indicators + encrypted Girgit Faction Chat); **Agents never see** who the Girgits are.
-  - **Voting & Elimination:** player with the most votes is eliminated. Eliminated innocents become Ghost Spectators and **cannot give clues or vote** in subsequent rounds. Catching the Girgit(s) wins for Agents.
+  - **Elimination loop (SAME word persists!):** When an innocent Agent is eliminated (or on a tie with no elimination), the **exact same category, secret word, and decoy word(s) continue into the next round**. Remaining alive Agents and Girgits give new clues (previous round clues remain visible for comparison), discuss, and vote again until:
+    1. All Girgits are caught (**Agents win**),
+    2. Alive Girgits ≥ alive Agents / all Agents eliminated (**Girgits win**),
+    3. Configured max rounds finish (**Girgits win**), or
+    4. A Girgit hits exact-word Instant Win / Last-Chance Guess (**Girgits win**).
   - **17 original curated categories** (zero scraped third-party copyrighted lists — keeps Free4Talk `Publish.md` Content Policy compliant).
   - **Host settings:** number of Girgits, rounds, per-player clue timer, discussion timer, decoy closeness, tie breaker, and categories.
 - **Classic Chameleon uses simultaneous clues + 1 private Agent peek:**
