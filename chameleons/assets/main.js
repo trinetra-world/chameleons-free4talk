@@ -275,6 +275,13 @@
       document.querySelectorAll('[data-timer-pill]').forEach((node) => {
         node.classList.toggle('urgent', left > 0 && left <= 10);
       });
+      document.querySelectorAll('[data-timer-bar]').forEach((bar) => {
+        const total = Math.max(1, Number(bar.getAttribute('data-total-sec')) || 45);
+        const pct = Math.max(0, Math.min(100, (left / total) * 100));
+        bar.style.width = pct.toFixed(1) + '%';
+        bar.classList.toggle('urgent', left > 0 && left <= 10);
+        bar.classList.toggle('warn', left > 10 && left <= Math.min(20, total * 0.4));
+      });
     }, 500);
   }
 
@@ -1049,67 +1056,158 @@
 
     if (state.phase === 'CLUE_TURNS') {
       const sequential = state.mode === 'girgit' || state.settings.turnBasedClues;
-      const already = state.clues.some((c) => c.userId === myId);
+      const myClue = state.clues.find((c) => c.userId === myId);
+      const already = Boolean(myClue);
       const isMyTurn = !isElim && !already && (!sequential || state.currentClueUserId === myId);
+      const totalSec = Math.max(1, Number(state.settings.clueTimerSeconds) || 45);
+      const left = getTimeLeft();
+      const pct = Math.max(0, Math.min(100, (left / totalSec) * 100));
+      const barState = left > 0 && left <= 10 ? ' urgent' : left > 10 && left <= Math.min(20, totalSec * 0.4) ? ' warn' : '';
+
+      const arenaClass = 'turn-arena' + (isMyTurn ? ' my-turn' : already ? ' done' : '');
+      const headlineNode = isMyTurn
+        ? el('div', { class: 'turn-headline', text: 'Your turn — drop a clue' })
+        : sequential && state.currentClueUserId
+        ? el('div', { class: 'turn-headline' }, [
+            el('span', { text: 'Waiting for' }),
+            renderProfileChip(state.currentClueUserId, { size: 'lg' }),
+          ])
+        : el('div', { class: 'turn-headline', text: already ? 'Clue locked in' : 'Waiting for remaining clues' });
+
+      const heroHead = el('div', { class: 'turn-hero-head' }, [
+        el('div', { class: 'turn-hero-left' }, [
+          el('div', { class: 'turn-emblem' }, [
+            svgIcon(isMyTurn ? 'send' : already ? 'check' : 'clock', {
+              class: 'g-icon lg',
+              palette: isMyTurn || already ? pal : 'blue',
+            }),
+          ]),
+          el('div', {}, [
+            el('div', { class: 'turn-eyebrow' }, [
+              el('span', { class: 'turn-eyebrow-dot' }),
+              sequential ? 'Sequential Clue Turn' : 'Simultaneous Clue Phase',
+            ]),
+            headlineNode,
+          ]),
+        ]),
+        state.deadlineTs
+          ? el(
+              'div',
+              {
+                class: 'turn-timer-badge' + (left > 0 && left <= 10 ? ' urgent' : ''),
+                'data-timer-pill': '1',
+              },
+              [
+                svgIcon('clock', { class: 'g-icon sm', palette: left > 0 && left <= 10 ? 'crimson' : pal }),
+                el('span', { 'data-timer-text': '1', text: formatTimer(left) }),
+              ]
+            )
+          : null,
+      ]);
+
+      const progressBar = el('div', { class: 'turn-progress-track' }, [
+        el('div', {
+          class: 'turn-progress-fill' + barState,
+          'data-timer-bar': '1',
+          'data-total-sec': String(totalSec),
+          style: 'width:' + pct.toFixed(1) + '%;',
+        }),
+      ]);
+
+      let actionBody = null;
+      if (isMyTurn) {
+        actionBody = el(
+          'form',
+          {
+            class: 'turn-clue-form',
+            onSubmit: (e) => {
+              e.preventDefault();
+              const val = draftClue.trim();
+              if (!val) return;
+              AudioFX.unlock();
+              engine.submitClue(val);
+              draftClue = '';
+            },
+          },
+          [
+            el('input', {
+              class: 'turn-clue-input',
+              type: 'text',
+              maxlength: '28',
+              placeholder: 'Type one word or short clue...',
+              value: draftClue,
+              onInput: (e) => {
+                draftClue = e.target.value;
+              },
+            }),
+            el(
+              'button',
+              { class: 'btn btn-primary', type: 'submit', style: 'padding: 12px 20px; font-size: 13.5px;' },
+              [
+                svgIcon('send', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
+                'Submit Clue',
+              ]
+            ),
+          ]
+        );
+      } else if (already) {
+        actionBody = el('div', { class: 'turn-locked-bar' }, [
+          el('span', { class: 'card-title-left' }, [
+            svgIcon('check', { class: 'g-icon sm', palette: 'emerald' }),
+            'Your clue is submitted and locked in:',
+          ]),
+          el('span', { class: 'turn-locked-word', text: myClue.text }),
+        ]);
+      } else if (isElim) {
+        actionBody = el('p', { class: 'subtext', text: 'You are spectating this round.' });
+      } else {
+        actionBody = el('p', {
+          class: 'subtext',
+          text: sequential
+            ? 'Study the board and plan your hint while they decide.'
+            : 'Other agents are still writing their clues.',
+        });
+      }
+
+      let queueWrap = null;
+      if (sequential && state.clueOrder && state.clueOrder.length > 0) {
+        const items = [];
+        state.clueOrder.forEach((uid, idx) => {
+          const isDone = state.clues.some((c) => c.userId === uid);
+          const isCurrent = state.currentClueUserId === uid;
+          items.push(
+            el(
+              'div',
+              { class: 'turn-step' + (isCurrent ? ' current' : isDone ? ' done' : '') },
+              [
+                el(
+                  'span',
+                  { class: 'turn-step-num' },
+                  isDone && !isCurrent
+                    ? [svgIcon('check', { class: 'g-icon xs', palette: 'emerald' })]
+                    : [String(idx + 1)]
+                ),
+                renderProfileChip(uid, { size: 'sm', avatar: false }),
+                isCurrent ? el('span', { class: 'turn-now-tag', text: 'Now' }) : null,
+              ]
+            )
+          );
+          if (idx < state.clueOrder.length - 1) {
+            items.push(svgIcon('arrowRight', { class: 'g-icon xs', palette: isDone ? 'emerald' : 'muted' }));
+          }
+        });
+
+        queueWrap = el('div', { class: 'turn-queue-wrap' }, [
+          el('div', { class: 'turn-queue-label' }, [
+            el('span', { text: 'Turn Order' }),
+            el('span', { text: state.clues.length + ' of ' + state.clueOrder.length + ' submitted' }),
+          ]),
+          el('div', { class: 'turn-queue' }, items),
+        ]);
+      }
 
       nodes.push(
-        el('div', { class: 'card' }, [
-          el('div', { class: 'card-title' }, [
-            el('span', { class: 'card-title-left' }, [
-              svgIcon('send', { class: 'g-icon sm', palette: pal }),
-              sequential ? 'Sequential Clue Turn' : 'Write Your Clue',
-            ]),
-            state.currentClueUserId
-              ? el('span', { class: 'row-wrap' }, [
-                  el('span', { class: 'subtext', text: 'Turn:' }),
-                  renderProfileChip(state.currentClueUserId, { size: 'sm', avatar: false }),
-                ])
-              : null,
-          ]),
-          isMyTurn
-            ? el(
-                'form',
-                {
-                  class: 'inline-form',
-                  onSubmit: (e) => {
-                    e.preventDefault();
-                    const val = draftClue.trim();
-                    if (!val) return;
-                    AudioFX.unlock();
-                    engine.submitClue(val);
-                    draftClue = '';
-                  },
-                },
-                [
-                  el('input', {
-                    class: 'text-input',
-                    type: 'text',
-                    maxlength: '28',
-                    placeholder: 'One word or short hint (do not be too obvious)...',
-                    value: draftClue,
-                    onInput: (e) => {
-                      draftClue = e.target.value;
-                    },
-                  }),
-                  el(
-                    'button',
-                    { class: 'btn btn-primary', type: 'submit' },
-                    [
-                      svgIcon('send', { class: 'g-icon sm', palette: [['0%', '#03150d'], ['100%', '#064e3b']] }),
-                      'Send',
-                    ]
-                  ),
-                ]
-              )
-            : el('p', {
-                class: 'subtext',
-                text: isElim
-                  ? 'You are spectating this round.'
-                  : already
-                  ? 'Clue submitted — waiting for the remaining players...'
-                  : 'Waiting for the active player to submit their clue...',
-              }),
-        ])
+        el('div', { class: arenaClass }, [heroHead, progressBar, actionBody, queueWrap])
       );
       nodes.push(renderWordBoard(state, false));
       nodes.push(
