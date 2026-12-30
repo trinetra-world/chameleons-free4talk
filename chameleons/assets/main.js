@@ -2545,6 +2545,202 @@
         return nodes;
       }
 
+      // ── Modern Girgit Word-Guess / Instant Win: Centered Spotlight ──────
+      if (
+        state.mode === 'girgit' &&
+        (state.outcome === 'girgit_instant_win' || state.outcome === 'girgit_guessed_word')
+      ) {
+        const isInstant = state.outcome === 'girgit_instant_win';
+        const guesserId =
+          state.winnerClueUserId ||
+          state.lastEliminatedId ||
+          (Array.isArray(state.revealedImpostorIds) ? state.revealedImpostorIds[0] : null);
+        const girgitTeamIds = Array.isArray(state.revealedImpostorIds)
+          ? state.revealedImpostorIds
+          : guesserId
+          ? [guesserId]
+          : [];
+        const hasAllies = girgitTeamIds.length > 1;
+        const secretWord = state.revealedSecretWord || '—';
+        const decoyWord = state.revealedDecoyWord || '';
+
+        const spotlightCard = el('div', { class: 'gw-card' }, [
+          el('div', { class: 'gw-emblem' }, [
+            svgIcon('target', { class: 'g-icon lg', palette: 'crimson' }),
+          ]),
+          el('div', {
+            class: 'gw-eyebrow',
+            text: isInstant ? 'Modern Girgit · Instant Win' : 'Modern Girgit · Word Guessed',
+          }),
+          el('h2', {
+            class: 'gw-title',
+            text: hasAllies ? 'Girgits Win!' : 'Girgit Wins!',
+          }),
+          el('p', {
+            class: 'gw-sub',
+            text: isInstant
+              ? 'Typed the exact secret word as a clue and ended the game instantly.'
+              : 'Guessed the exact secret word to steal the victory.',
+          }),
+          guesserId
+            ? el('div', { class: 'gw-guesser-row' }, [
+                el('span', { class: 'gw-guesser-chip' }, [
+                  renderProfileChip(guesserId, { size: 'lg' }),
+                ]),
+                el('span', { class: 'gw-guesser-verb', text: 'guessed the secret word' }),
+              ])
+            : null,
+          el('div', { class: 'gw-words-grid' + (decoyWord ? '' : ' single') }, [
+            el('div', { class: 'gw-word-box secret' }, [
+              el('span', { class: 'gw-word-label', text: 'Secret Word' }),
+              el('strong', { class: 'gw-word-value', text: secretWord }),
+            ]),
+            decoyWord
+              ? el('div', { class: 'gw-word-box decoy' }, [
+                  el('span', { class: 'gw-word-label', text: 'Decoy Word' }),
+                  el('strong', { class: 'gw-word-value', text: decoyWord }),
+                ])
+              : null,
+          ]),
+          hasAllies
+            ? el('div', { class: 'gw-allies-row' }, [
+                el('span', { class: 'gw-allies-label', text: 'Girgit Team' }),
+                ...girgitTeamIds.map((id) =>
+                  el('span', { class: 'gw-ally-chip' }, [
+                    renderProfileChip(id, { size: 'sm' }),
+                  ])
+                ),
+              ])
+            : null,
+          el('div', {
+            class: 'gw-foot-meta',
+            text:
+              '+100 pts to ' +
+              (hasAllies ? 'all Girgits' : 'Girgit') +
+              '  ·  Round ' +
+              state.round +
+              ' of ' +
+              state.totalRounds +
+              (state.category ? '  ·  ' + state.category : ''),
+          }),
+        ]);
+
+        const standingsCard = el('div', { class: 'cl-lb-card gw-lb-card' }, [
+          el('div', { class: 'cl-lb-card-head' }, [
+            el('span', { text: 'Standings' }),
+            el('span', { text: sorted.length + ' players' }),
+          ]),
+          el(
+            'div',
+            { class: 'cl-lb-list' },
+            sorted.map((p, idx) => {
+              const rank = ranks[idx];
+              const isGirgit = girgitTeamIds.includes(p.id);
+              const isOut =
+                Array.isArray(state.eliminatedIds) && state.eliminatedIds.includes(p.id);
+              return el(
+                'div',
+                { class: 'cl-lb-row gw-lb-row rank-' + rank + (isGirgit ? ' gw-win-row' : '') },
+                [
+                  el('span', { class: 'cl-lb-rank', text: String(rank) }),
+                  el('div', { class: 'cl-lb-player' }, [
+                    isOut
+                      ? renderEliminatedChip(p.id, { size: 'sm' })
+                      : renderProfileChip(p.id, { size: isGirgit ? 'lg' : 'sm' }),
+                    isGirgit
+                      ? el('span', { class: 'gw-role-tag', text: 'Girgit' })
+                      : null,
+                  ]),
+                  el('span', {
+                    class: 'cl-lb-note',
+                    text: isGirgit
+                      ? p.id === guesserId
+                        ? 'Guessed word'
+                        : 'Girgit win'
+                      : isOut
+                      ? 'Eliminated'
+                      : 'Agent',
+                  }),
+                  el('div', { class: 'cl-lb-score' }, [
+                    el('strong', { text: String(p.score) }),
+                    el('span', { text: 'pts' }),
+                  ]),
+                ]
+              );
+            })
+          ),
+        ]);
+
+        const actionsBar = el('div', { class: 'cl-lb-actions' }, [
+          owner
+            ? el(
+                'button',
+                { class: 'btn btn-primary cl-lb-play-btn', onClick: () => engine.playAgain() },
+                [
+                  svgIcon('refresh', {
+                    class: 'g-icon sm',
+                    palette: [['0%', '#ffffff'], ['100%', '#e0e7ff']],
+                  }),
+                  'Play Again',
+                ]
+              )
+            : el('span', { class: 'cl-lb-waiting', text: 'Waiting for Host to start a new game' }),
+        ]);
+
+        const recapCard =
+          historyList.length > 0
+            ? el('div', { class: 'cl-lb-card gw-lb-card' }, [
+                el('div', { class: 'cl-lb-card-head' }, [
+                  el('span', { text: 'Rounds' }),
+                  el('span', { text: roundsLabel }),
+                ]),
+                el(
+                  'div',
+                  { class: 'cl-lb-list' },
+                  historyList.map((h) => {
+                    const badge = recapBadge(h.outcome);
+                    const impIds = Array.isArray(h.impostorIds) ? h.impostorIds : [];
+                    const metaBits = [];
+                    if (h.category) metaBits.push(h.category);
+                    if (h.decoyWord) metaBits.push('Decoy ' + h.decoyWord);
+                    return el('div', { class: 'cl-recap-row' }, [
+                      el('span', { class: 'cl-recap-num', text: 'R' + h.round }),
+                      el('div', { class: 'cl-recap-word' }, [
+                        el('strong', { text: h.secretWord || '—' }),
+                        metaBits.length > 0
+                          ? el('span', { class: 'cl-recap-meta gw-recap-meta', text: metaBits.join(' · ') })
+                          : null,
+                      ]),
+                      el(
+                        'div',
+                        { class: 'cl-recap-cham' },
+                        impIds.length > 0
+                          ? [
+                              el('span', { class: 'cl-recap-tag', text: 'Girgit' }),
+                              ...impIds.map((id) =>
+                                renderProfileChip(id, { size: 'sm', avatar: false })
+                              ),
+                            ]
+                          : []
+                      ),
+                      el('span', { class: 'cl-recap-status ' + badge.cls, text: badge.text }),
+                    ]);
+                  })
+                ),
+              ])
+            : null;
+
+        nodes.push(
+          el('div', { class: 'cl-lb-shell gw-shell' }, [
+            spotlightCard,
+            standingsCard,
+            actionsBar,
+            recapCard,
+          ])
+        );
+        return nodes;
+      }
+
       // ── Modern Girgit: Keep existing layout intact ──────────────────────
       const summaryHeaderLeft = el('div', { class: 'summary-header-left' }, [
         el('div', { class: 'summary-icon-badge' }, [

@@ -539,7 +539,7 @@
           secrets.girgitIds.forEach((id, i) => {
             secrets.girgitWordsByPlayer[id] = pack.decoys[i % pack.decoys.length];
           });
-          secrets.girgitWordSummary = pack.decoys.join(', ');
+          secrets.girgitWordSummary = Array.from(new Set(pack.decoys)).join(', ');
         }
         // NOTE: On Round 2+, state.category, secrets.secretWord, secrets.girgitIds &
         // secrets.girgitWordsByPlayer stay EXACTLY THE SAME!
@@ -674,11 +674,13 @@
       if (state.clues.some((c) => c.userId === fromId)) return;
 
       // Instant Win Rule (Modern Girgit): Girgit submits exact secret word as clue!
+      const normalizedClue = text.replace(/\s+/g, ' ').trim().toLowerCase();
+      const normalizedSecret = (secrets.secretWord || '').replace(/\s+/g, ' ').trim().toLowerCase();
       if (
         state.mode === 'girgit' &&
         secrets.girgitIds.includes(fromId) &&
-        secrets.secretWord &&
-        text.toLowerCase() === secrets.secretWord.toLowerCase()
+        normalizedSecret &&
+        normalizedClue === normalizedSecret
       ) {
         state.clues.push({ userId: fromId, text, ts: Date.now(), reactions: [] });
         state.winner = 'impostors';
@@ -697,6 +699,8 @@
           secretWord: secrets.secretWord,
           decoyWord: secrets.girgitWordSummary,
           impostorIds: secrets.girgitIds.slice(),
+          winnerClueUserId: fromId,
+          winner: 'impostors',
           outcome: 'girgit_instant_win',
         });
         clearTimer();

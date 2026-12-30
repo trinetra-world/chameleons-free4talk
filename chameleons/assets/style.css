@@ -3822,6 +3822,234 @@ body[data-mode="girgit"] .chat-header-girgit {
   }
 }
 
+/* ── Modern Girgit Instant Win / Word Guessed Centered Spotlight (v45) ── */
+.gw-shell {
+  margin: auto;
+  padding: 8px 0 24px;
+}
+
+.gw-card {
+  background: #121624;
+  border: 1px solid rgba(251, 113, 133, 0.36);
+  border-radius: 20px;
+  padding: 28px 26px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+}
+
+.gw-emblem {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.44);
+}
+
+.gw-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fb7185;
+}
+
+.gw-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: #ffffff;
+}
+
+.gw-sub {
+  margin: 0;
+  max-width: 460px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.gw-guesser-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.gw-guesser-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(251, 113, 133, 0.42);
+}
+
+.gw-guesser-verb {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fecdd3;
+}
+
+.gw-words-grid {
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.gw-words-grid.single {
+  grid-template-columns: 1fr;
+  max-width: 240px;
+}
+
+.gw-word-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: #090b12;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.gw-word-box.secret {
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.gw-word-box.decoy {
+  border-color: rgba(99, 102, 241, 0.44);
+}
+
+.gw-word-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.gw-word-box.secret .gw-word-label {
+  color: #6ee7b7;
+}
+
+.gw-word-box.decoy .gw-word-label {
+  color: #a5b4fc;
+}
+
+.gw-word-value {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.gw-allies-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.gw-allies-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fda4af;
+}
+
+.gw-ally-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(251, 113, 133, 0.3);
+}
+
+.gw-foot-meta {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.gw-lb-card {
+  background: #121624;
+  border-color: rgba(165, 180, 252, 0.18);
+}
+
+.gw-lb-row.gw-win-row {
+  background: rgba(244, 63, 94, 0.08);
+}
+
+.gw-lb-row.gw-win-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fb7185;
+}
+
+.gw-lb-row.gw-win-row .cl-lb-rank,
+.gw-lb-row.gw-win-row .cl-lb-score strong {
+  color: #fda4af;
+}
+
+.gw-role-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.38);
+  color: #fecdd3;
+  flex-shrink: 0;
+}
+
+.gw-recap-meta {
+  color: #a5b4fc;
+}
+
+@media (max-width: 560px) {
+  .gw-card {
+    padding: 22px 16px 20px;
+  }
+  .gw-title {
+    font-size: 25px;
+  }
+  .gw-word-value {
+    font-size: 17px;
+  }
+  .gw-words-grid {
+    gap: 8px;
+  }
+}
+
 .summary-header.classic-summary {
   background: #0f172a;
   border-color: rgba(251, 191, 36, 0.4);
