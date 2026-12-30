@@ -5790,3 +5790,106 @@ body {
     font-size: 10.5px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v51: COMPACT 2-COLUMN CLUES, CLUE RECAP & READY-TO-VOTE ON SMALL SCREENS
+   (Desktop / tablet > 560px completely untouched!)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 430px) {
+  .topbar .preview-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .clue-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .clue-item {
+    padding: 8px 8px;
+    gap: 5px;
+    border-radius: 11px;
+    min-width: 0;
+  }
+  .clue-item-head {
+    gap: 4px;
+    min-width: 0;
+  }
+  .clue-item-head .profile-chip {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .clue-text {
+    padding: 5px 6px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    letter-spacing: 0.015em;
+    line-height: 1.25;
+  }
+  .clue-reactions {
+    gap: 4px;
+  }
+  .react-btn {
+    padding: 3px 6px;
+    font-size: 10.5px;
+    gap: 2px;
+  }
+  .vote-ready-panel {
+    margin-top: 9px;
+    padding: 9px 10px;
+    gap: 8px;
+    border-radius: 11px;
+  }
+  .vote-ready-head {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .vote-ready-head .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vote-ready-head .badge {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 10px;
+    padding: 3px 8px;
+  }
+  .vote-ready-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .vote-ready-chip {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 8px 4px 5px;
+    gap: 5px;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .vote-ready-chip .profile-chip {
+    min-width: 0;
+    overflow: hidden;
+    flex: 1 1 auto;
+  }
+  .past-clue-chip {
+    padding: 3px 7px;
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 329px) {
+  .clue-list,
+  .vote-ready-list {
+    grid-template-columns: 1fr;
+  }
+}

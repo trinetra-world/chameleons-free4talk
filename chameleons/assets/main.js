@@ -525,7 +525,7 @@
       right.appendChild(renderNavbarPlayers(state, pal));
     }
     if (previewMode) {
-      right.appendChild(el('span', { class: 'badge warn', text: 'Preview' }));
+      right.appendChild(el('span', { class: 'badge warn preview-pill', text: 'Preview' }));
     }
     right.appendChild(
       el(
