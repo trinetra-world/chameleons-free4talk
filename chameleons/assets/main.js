@@ -864,7 +864,10 @@
             el('span', { class: 'picker-meta-dot', 'aria-hidden': 'true' }),
             el('span', { class: 'picker-meta-item' }, [
               svgIcon('grid', { class: 'g-icon xs', palette: 'emerald' }),
-              catMeta.length + ' Curated Categories',
+              Words.getCategoryNames('classic').length +
+                ' Classic · ' +
+                Words.getCategoryNames('girgit').length +
+                ' Girgit Categories',
             ]),
             el('span', { class: 'picker-meta-dot', 'aria-hidden': 'true' }),
             el('span', { class: 'picker-meta-item' }, [
