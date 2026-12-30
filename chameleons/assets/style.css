@@ -5887,6 +5887,151 @@ body {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   v52: LEADERBOARD & MATCH RECAP BULLETPROOF FIX ON SMALL SCREENS
+   - Prevents .lb-card / .summary-header from ever squishing vertically
+   - Fixes broken .recap-pill (ESCAPED / CAUGHT) overflowing R1 column
+   - Polishes Classic, Girgit Normal, and Girgit Instant Win on 360px–560px
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.stage > .summary-header,
+.stage > .lb-card,
+.stage > .cl-lb-shell,
+.stage > .gw-shell,
+.stage > .card {
+  flex-shrink: 0;
+}
+
+.cl-lb-shell > *,
+.gw-shell > * {
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .summary-header {
+    padding: 14px 14px;
+    gap: 12px;
+    border-radius: 15px;
+  }
+  .summary-header-left {
+    gap: 11px;
+  }
+  .summary-icon-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+  .summary-title {
+    font-size: 21px;
+  }
+  .summary-actions {
+    width: 100%;
+  }
+  .summary-actions .btn {
+    width: 100%;
+    height: 40px;
+  }
+  .lb-card {
+    border-radius: 15px;
+  }
+  .lb-card-head {
+    padding: 11px 14px;
+    font-size: 11.5px;
+  }
+  .lb-row {
+    padding: 11px 12px;
+    gap: 8px;
+  }
+  .recap-row {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: 9px;
+    row-gap: 6px;
+    align-items: start;
+    padding: 11px 12px;
+  }
+  .recap-round {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 34px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+  .recap-word-col {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .recap-word {
+    font-size: 14.5px;
+  }
+  .recap-cat {
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .recap-pill {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    width: auto;
+    padding: 3px 9px;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .recap-impostor {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    gap: 6px;
+  }
+  .recap-role-lbl {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+  /* Compact Classic & Girgit Instant Win leaderboard cards on phones */
+  .cl-lb-hero {
+    padding: 12px 8px 4px;
+    gap: 6px;
+  }
+  .cl-lb-title {
+    font-size: 22px;
+  }
+  .cl-lb-summary {
+    font-size: 12px;
+  }
+  .cl-lb-winner-item {
+    padding: 4px 10px 4px 5px;
+  }
+  .cl-lb-winners {
+    gap: 6px;
+  }
+  .cl-lb-play-btn {
+    width: 100%;
+    height: 42px;
+  }
+  .gw-card {
+    padding: 18px 14px 16px;
+    gap: 10px;
+  }
+  .gw-emblem {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+  }
+  .gw-title {
+    font-size: 24px;
+  }
+  .gw-word-box {
+    padding: 10px 10px;
+  }
+  .gw-word-value {
+    font-size: 16.5px;
+  }
+}
+
 @media (max-width: 329px) {
   .clue-list,
   .vote-ready-list {
