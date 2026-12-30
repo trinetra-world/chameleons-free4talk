@@ -92,6 +92,7 @@
       girgitWordsByPlayer: {}, // playerId -> decoy word
       girgitWordSummary: null,
       usedSecrets: [],
+      usedPairKeys: [],
       aliveOrder: [],
     };
 
@@ -395,9 +396,11 @@
         s.votingSeconds = Math.min(120, Math.max(15, Math.round(Number(patch.votingSeconds))));
       }
       if (Array.isArray(patch.enabledCategories)) {
-        s.enabledCategories = patch.enabledCategories.filter((c) =>
-          Words.CATEGORY_NAMES.includes(c)
-        );
+        const validNames = Words.getCategoryNames ? Words.getCategoryNames(s.mode) : Words.CATEGORY_NAMES;
+        s.enabledCategories = patch.enabledCategories.filter((c) => validNames.includes(c));
+      } else if (patch.mode === 'classic' || patch.mode === 'girgit') {
+        const validNames = Words.getCategoryNames ? Words.getCategoryNames(s.mode) : Words.CATEGORY_NAMES;
+        s.enabledCategories = (s.enabledCategories || []).filter((c) => validNames.includes(c));
       }
       // Classic Chameleon always grants 1 random Agent hint peek; no lobby toggle.
       s.cluePeek = true;
@@ -519,19 +522,34 @@
           secrets.girgitIds.length === 0;
 
         if (isNewMatch) {
-          state.category = Words.pickCategory(state.settings.enabledCategories);
           const count = Math.min(
             maxGirgitsFor(active.length),
             Math.max(1, state.settings.girgitCount)
           );
           secrets.girgitIds = Words.shuffle(active.map((p) => p.id)).slice(0, count);
-          const pack = Words.getGirgitRoundWords(
-            state.category,
-            state.settings.wordCloseness,
-            secrets.girgitIds.length,
-            state.settings.girgitWordAssignment,
-            secrets.usedSecrets
-          );
+          const pairPack = Words.getGirgitRoundPair
+            ? Words.getGirgitRoundPair(
+                state.settings.enabledCategories,
+                secrets.girgitIds.length,
+                secrets.usedPairKeys
+              )
+            : null;
+          let pack;
+          if (pairPack) {
+            state.category = pairPack.category;
+            if (pairPack.bagReset) secrets.usedPairKeys = [];
+            secrets.usedPairKeys.push(pairPack.pairKey);
+            pack = pairPack;
+          } else {
+            state.category = Words.pickCategory(state.settings.enabledCategories);
+            pack = Words.getGirgitRoundWords(
+              state.category,
+              state.settings.wordCloseness,
+              secrets.girgitIds.length,
+              state.settings.girgitWordAssignment,
+              secrets.usedSecrets
+            );
+          }
           secrets.usedSecrets.push(pack.secretWord);
           secrets.secretWord = pack.secretWord;
           secrets.chameleonId = null;
@@ -1125,6 +1143,7 @@
         girgitWordsByPlayer: {},
         girgitWordSummary: null,
         usedSecrets: [],
+        usedPairKeys: secrets.usedPairKeys || [],
         aliveOrder: [],
       };
       syncPlayersFromList(transport.getParticipants());

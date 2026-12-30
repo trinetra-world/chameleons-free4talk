@@ -720,7 +720,7 @@
     const owner = amIOwner();
     const maxG = EngineMod.maxGirgitsFor(Math.max(3, state.players.length));
     const recG = EngineMod.recommendedGirgitsFor(Math.max(3, state.players.length));
-    const catMeta = Words.getCategoryMeta();
+    const catMeta = Words.getCategoryMeta(s.mode);
     const pal = activePalette(state);
 
     const openEdition = (targetMode) => {
@@ -985,19 +985,20 @@
           )
         : null,
       s.mode === 'girgit'
-        ? renderDropdown(
-            'closeness',
-            'Decoy Closeness',
-            s.wordCloseness,
-            [
-              { value: 'easy', label: 'Easy (Very Close)' },
-              { value: 'medium', label: 'Medium (Balanced)' },
-              { value: 'hard', label: 'Hard (Distant)' },
-            ],
-            !owner,
-            (v) => engine.updateSettings({ wordCloseness: v }),
-            pal
-          )
+        ? el('div', { class: 'field' }, [
+            el('label', { text: 'Word Bank' }),
+            el('div', { class: 'pair-bank-badge' }, [
+              svgIcon('grid', { class: 'g-icon xs', palette: pal }),
+              el('span', {
+                text:
+                  (Words.getGirgitTotalPairs ? Words.getGirgitTotalPairs() : 0).toLocaleString() +
+                  ' Curated Pairs',
+              }),
+            ]),
+            el('div', { class: 'field-hint-row' }, [
+              el('span', { text: 'Word 1: Agents · Word 2: Girgit' }),
+            ]),
+          ])
         : null,
       s.mode === 'girgit'
         ? renderDropdown(
@@ -1024,6 +1025,7 @@
           'button',
           {
             class: 'cat-pill' + (active ? ' active' : ''),
+            title: c.count + (s.mode === 'girgit' ? ' word pairs' : ' words'),
             disabled: !owner,
             onClick: () => {
               const set = new Set(s.enabledCategories);

@@ -201,12 +201,44 @@
 
   const CATEGORY_NAMES = Object.keys(CATEGORIES);
 
-  function getCategoryMeta() {
+  function getGirgitBank() {
+    const bank = global.GirgitPairBank;
+    return bank && typeof bank === 'object' ? bank : null;
+  }
+
+  function getCategoryNames(mode) {
+    if (mode === 'girgit') {
+      const bank = getGirgitBank();
+      if (bank) return Object.keys(bank);
+    }
+    return CATEGORY_NAMES;
+  }
+
+  function getCategoryMeta(mode) {
+    if (mode === 'girgit') {
+      const bank = getGirgitBank();
+      if (bank) {
+        return Object.keys(bank).map((name) => ({
+          name,
+          icon: bank[name].icon || 'sparkles',
+          count: Array.isArray(bank[name].pairs) ? bank[name].pairs.length : 0,
+        }));
+      }
+    }
     return CATEGORY_NAMES.map((name) => ({
       name,
       icon: CATEGORIES[name].icon,
       count: flattenCategory(name).length,
     }));
+  }
+
+  function getGirgitTotalPairs() {
+    const bank = getGirgitBank();
+    if (!bank) return 0;
+    return Object.keys(bank).reduce(
+      (sum, name) => sum + (Array.isArray(bank[name].pairs) ? bank[name].pairs.length : 0),
+      0
+    );
   }
 
   function flattenCategory(categoryName) {
@@ -336,14 +368,63 @@
     return { secretWord, decoys, boardWords };
   }
 
+  function getGirgitRoundPair(enabledCategories, girgitCount, usedPairKeys) {
+    const bank = getGirgitBank();
+    if (!bank) return null;
+    const allNames = Object.keys(bank);
+    const valid = Array.isArray(enabledCategories)
+      ? enabledCategories.filter((c) => bank[c] && Array.isArray(bank[c].pairs) && bank[c].pairs.length > 0)
+      : [];
+    const activeCats = valid.length > 0 ? valid : allNames;
+
+    const pool = [];
+    for (let i = 0; i < activeCats.length; i++) {
+      const cat = activeCats[i];
+      const pairs = bank[cat].pairs;
+      for (let j = 0; j < pairs.length; j++) {
+        const w1 = pairs[j][0];
+        const w2 = pairs[j][1];
+        pool.push({ category: cat, w1, w2, key: cat + '::' + w1.toLowerCase() + '::' + w2.toLowerCase() });
+      }
+    }
+    if (pool.length === 0) return null;
+
+    const used = new Set(Array.isArray(usedPairKeys) ? usedPairKeys : []);
+    let candidates = pool.filter((item) => !used.has(item.key));
+    let bagReset = false;
+    if (candidates.length === 0) {
+      candidates = pool;
+      bagReset = true;
+    }
+
+    const picked = shuffle(candidates)[0];
+    const count = Math.max(1, girgitCount || 1);
+    const decoys = [];
+    for (let i = 0; i < count; i++) decoys.push(picked.w2);
+
+    return {
+      category: picked.category,
+      secretWord: picked.w1,
+      decoyWord: picked.w2,
+      decoys,
+      pairKey: picked.key,
+      bagReset,
+      boardWords: [],
+    };
+  }
+
   global.ChameleonWords = {
     CATEGORIES,
     CATEGORY_NAMES,
+    getGirgitBank,
+    getCategoryNames,
     getCategoryMeta,
+    getGirgitTotalPairs,
     flattenCategory,
     pickCategory,
     getClassicBoard,
     getGirgitRoundWords,
+    getGirgitRoundPair,
     shuffle,
   };
 })(window);
