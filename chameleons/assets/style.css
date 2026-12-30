@@ -633,7 +633,7 @@ body[data-mode="girgit"] .badge.accent { color: #a5b4fc; }
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-right: 2px;
+  padding-right: 0;
 }
 
 @media (max-width: 700px) {
@@ -1285,15 +1285,31 @@ body[data-mode="girgit"] .btn-primary:focus-visible {
   }
 }
 
-/* ── Step 2: Centered Edition Setup Shell ── */
+/* ── Step 2: Exact Centered Edition Setup Shell ── */
 .setup-shell {
   width: 100%;
-  max-width: 980px;
+  max-width: 1060px;
   margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  padding: 10px 4px 14px;
+  gap: 14px;
+  padding: 8px 4px;
+}
+
+body[data-mode="classic"] .setup-shell {
+  max-width: 980px;
+}
+
+.setup-shell .card-title {
+  justify-content: space-between;
+}
+
+.setup-shell .field {
+  align-items: stretch;
+}
+
+.setup-shell .cat-pills {
+  justify-content: center;
 }
 
 .setup-card {
