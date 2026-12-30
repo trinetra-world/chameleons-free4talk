@@ -250,10 +250,14 @@ body[data-mode="girgit"] .app-shell {
   justify-content: space-between;
   gap: 10px;
   padding: 9px 14px;
+  padding-top: max(9px, env(safe-area-inset-top));
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
   border-bottom: 1px solid var(--border);
   background: rgba(9, 14, 24, 0.78);
   backdrop-filter: blur(12px);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-height: 52px;
 }
 
 body[data-mode="girgit"] .topbar {
@@ -322,6 +326,8 @@ body[data-mode="girgit"] .topbar {
   font-weight: 900;
   letter-spacing: 0.08em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: #f8fafc;
 }
 
@@ -334,6 +340,8 @@ body[data-mode="girgit"] .topbar {
   align-items: center;
   gap: 5px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Holographic Header Status Pills */
@@ -494,14 +502,16 @@ body[data-mode="girgit"] .topbar {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 334px;
-  max-width: calc(100vw - 24px);
+  width: min(334px, calc(100vw - 20px));
+  max-height: calc(100vh - 76px);
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
   background: #0c1322;
   border: 1px solid var(--border-strong);
   border-radius: 14px;
   padding: 12px;
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.03);
-  z-index: 60;
+  z-index: 80;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -5140,4 +5150,377 @@ body[data-mode="girgit"] .score-val { color: #a5b4fc; }
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-border);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v48: UNIFIED RESPONSIVE SYSTEM (320px phones → 480px F4T panel →
+   tablets → 844x390 landscape → 1024px laptops → 1920px desktops)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html,
+body {
+  height: 100%;
+  height: 100dvh;
+}
+
+.app-shell {
+  height: 100%;
+  height: 100dvh;
+  max-width: 100vw;
+  overflow: hidden;
+}
+
+.dd-menu {
+  max-height: min(210px, 42dvh);
+}
+
+/* 1. Tablets, narrow Free4Talk modals & landscape phones (<= 1040px) */
+@media (max-width: 1040px) {
+  .holo-strip {
+    display: none;
+  }
+  .nav-players-popover {
+    position: fixed;
+    top: 56px;
+    right: max(10px, env(safe-area-inset-right));
+    left: auto;
+    width: min(334px, calc(100vw - 20px));
+    max-height: calc(100dvh - 70px);
+  }
+}
+
+/* 2. Medium-narrow screens (<= 768px: tablet portrait, Free4Talk panels, phones) */
+@media (max-width: 768px) {
+  .topbar {
+    gap: 8px;
+    padding: 7px 10px;
+    min-height: 48px;
+  }
+  .brand-name {
+    font-size: 13.5px;
+    letter-spacing: 0.05em;
+  }
+  .brand-meta {
+    font-size: 10.5px;
+  }
+  .main-layout {
+    padding: 8px 10px;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .setup-shell {
+    gap: 10px;
+    padding: 4px 0 8px;
+  }
+  .setup-card {
+    padding: 14px 14px;
+  }
+  .setup-shell .settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .setup-start-btn {
+    height: 46px;
+    font-size: 13.5px;
+  }
+  .card {
+    padding: 13px 14px;
+  }
+  .role-banner {
+    padding: 11px 13px;
+    border-radius: 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .role-meta {
+    text-align: left;
+  }
+  .role-meta-cat {
+    font-size: 14px;
+  }
+  .word-cell {
+    min-height: 58px;
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+}
+
+/* 3. Mobile portrait & narrow side panels (<= 560px) */
+@media (max-width: 560px) {
+  .topbar {
+    gap: 6px;
+    padding: 6px 8px;
+    min-height: 46px;
+  }
+  .brand-mark,
+  .brand-mark .brand-favicon {
+    width: 28px;
+    height: 28px;
+  }
+  .brand-name {
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+  }
+  .brand-meta {
+    font-size: 10px;
+  }
+  .timer-card {
+    padding: 3px 7px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .preview-pill {
+    padding: 2px 6px;
+    font-size: 9.5px;
+  }
+  .nav-players-btn {
+    padding: 4px 8px;
+    height: 30px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .main-layout {
+    padding: 6px 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .stage {
+    gap: 9px;
+  }
+  .setup-edition-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .setup-card {
+    padding: 11px 11px;
+  }
+  .setup-shell .cat-pills {
+    gap: 6px;
+    max-height: 210px;
+    overflow-y: auto;
+    padding: 2px 2px 4px;
+    align-content: flex-start;
+  }
+  .cat-pill {
+    height: 32px;
+    padding: 0 10px 0 5px;
+    gap: 6px;
+    font-size: 11.5px;
+    border-radius: 9px;
+  }
+  .cat-pill-icon {
+    width: 21px;
+    height: 21px;
+    border-radius: 6px;
+  }
+  .role-emblem {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+  .role-word {
+    font-size: 19px;
+  }
+  .role-pill-hero {
+    font-size: 10.5px;
+    padding: 2px 8px;
+  }
+  .word-board {
+    gap: 7px;
+  }
+  .word-cell {
+    min-height: 50px;
+    padding: 8px 5px;
+    border-radius: 11px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  .vote-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .vote-btn {
+    padding: 8px 8px;
+    border-radius: 10px;
+  }
+  .guess-card-classic {
+    padding: 14px 12px;
+    gap: 10px;
+  }
+  .guess-submit-btn {
+    width: 100%;
+    height: 42px;
+  }
+  .guess-pick-btn {
+    height: 36px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .study-heading {
+    font-size: 20px;
+  }
+  .study-sub {
+    font-size: 12.5px;
+  }
+  .study-meta-strip {
+    gap: 5px;
+  }
+  .faction-float-root {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .faction-fab {
+    width: 46px;
+    height: 46px;
+  }
+  .faction-drawer {
+    width: calc(100vw - 20px);
+    height: min(340px, calc(100dvh - 108px));
+  }
+  .edition-showcase {
+    gap: 10px;
+    padding: 2px 0 8px;
+  }
+  .edition-hero {
+    min-height: 176px;
+    padding: 14px 14px 12px;
+    gap: 8px;
+  }
+  .edition-hero-art-wrap {
+    min-height: 76px;
+  }
+  .edition-hero-art {
+    height: 84px;
+  }
+  .edition-art-ring {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+/* 4. Ultra-narrow phones (<= 380px: 320px–380px) */
+@media (max-width: 380px) {
+  .brand-meta {
+    display: none;
+  }
+  .topbar .preview-pill {
+    display: none;
+  }
+  .setup-shell .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .vote-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 5. Short-height landscape phones & netbooks (max-height: 520px — e.g. 844x390) */
+@media (max-height: 520px) {
+  .topbar {
+    min-height: 42px;
+    padding: 4px 10px;
+  }
+  .brand-mark,
+  .brand-mark .brand-favicon {
+    width: 26px;
+    height: 26px;
+  }
+  .brand-meta {
+    display: none;
+  }
+  .main-layout {
+    padding: 5px 10px;
+  }
+  .stage {
+    gap: 7px;
+  }
+  .card {
+    padding: 9px 12px;
+    border-radius: 13px;
+  }
+  .role-banner {
+    padding: 7px 12px;
+    border-radius: 12px;
+    gap: 8px;
+  }
+  .role-emblem {
+    width: 32px;
+    height: 32px;
+  }
+  .role-word {
+    font-size: 18px;
+  }
+  .word-cell {
+    min-height: 42px;
+    padding: 6px 8px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+  .turn-clue-input {
+    padding: 8px 11px;
+    height: 38px;
+  }
+  .guess-card-classic {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  .elim-emblem {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  .study-heading {
+    font-size: 18px;
+  }
+  .guess-pick-btn {
+    height: 32px;
+    font-size: 12px;
+  }
+  .setup-edition-bar {
+    padding: 8px 12px;
+  }
+  .setup-card {
+    padding: 10px 12px;
+  }
+  .setup-start-btn {
+    height: 40px;
+  }
+  .edition-hero {
+    min-height: 180px;
+    padding: 12px 14px;
+    gap: 6px;
+  }
+  .edition-hero-art-wrap {
+    min-height: 64px;
+  }
+  .edition-hero-art {
+    height: 70px;
+  }
+  .edition-art-ring {
+    width: 82px;
+    height: 82px;
+  }
+  .picker-steps {
+    display: none;
+  }
+  .faction-drawer {
+    height: calc(100dvh - 76px);
+  }
+  .nav-players-popover {
+    top: 46px;
+    max-height: calc(100dvh - 54px);
+  }
+  .cl-lb-hero,
+  .gw-card {
+    padding: 14px 16px;
+    gap: 7px;
+  }
+  .cl-lb-title,
+  .gw-title {
+    font-size: 22px;
+  }
 }
